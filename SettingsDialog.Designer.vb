@@ -29,6 +29,12 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.txtSrvPort = New System.Windows.Forms.TextBox()
         Me.lblSrvMaxConnections = New System.Windows.Forms.Label()
         Me.numSrvMaxConnections = New System.Windows.Forms.NumericUpDown()
+        Me.tabStats = New System.Windows.Forms.TabPage()
+        Me.lblStatServer = New System.Windows.Forms.Label()
+        Me.chkLibOptSubmitPlayStats = New System.Windows.Forms.CheckBox()
+        Me.chkLibOptNoScrobble = New System.Windows.Forms.CheckBox()
+        Me.lblStatRenderer = New System.Windows.Forms.Label()
+        Me.chkRendererNoScrobble = New System.Windows.Forms.CheckBox()
         Me.tabPlayback = New System.Windows.Forms.TabPage()
         Me.chkPbkContinuousStream = New System.Windows.Forms.CheckBox()
         Me.lblPbkContinuousStream = New System.Windows.Forms.Label()
@@ -132,12 +138,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthTemplateDown = New System.Windows.Forms.Button()
         Me.lstLibPthTemplate = New System.Windows.Forms.ListBox()
         Me.lblLibPthTemplate = New System.Windows.Forms.Label()
-        Me.tabStats = New System.Windows.Forms.TabPage()
-        Me.lblStatServer = New System.Windows.Forms.Label()
-        Me.chkLibOptSubmitPlayStats = New System.Windows.Forms.CheckBox()
-        Me.chkLibOptNoScrobble = New System.Windows.Forms.CheckBox()
-        Me.lblStatRenderer = New System.Windows.Forms.Label()
-        Me.chkRendererNoScrobble = New System.Windows.Forms.CheckBox()
         Me.tabEncoders = New System.Windows.Forms.TabPage()
         Me.lblEncIntro = New System.Windows.Forms.Label()
         Me.btnEncOpenFolder = New System.Windows.Forms.Button()
@@ -173,6 +173,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tbcMain.SuspendLayout()
         Me.tabGeneral.SuspendLayout()
         CType(Me.numSrvMaxConnections, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.tabStats.SuspendLayout()
         Me.tabPlayback.SuspendLayout()
         Me.tabProfiles.SuspendLayout()
         Me.tbcProfiles.SuspendLayout()
@@ -184,7 +185,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tbcLibraryPaths.SuspendLayout()
         Me.tabUPnPPaths.SuspendLayout()
         Me.tabUPnPView.SuspendLayout()
-        Me.tabStats.SuspendLayout()
         Me.tabEncoders.SuspendLayout()
         Me.tabDebug.SuspendLayout()
         Me.SuspendLayout()
@@ -236,7 +236,7 @@ Partial Friend NotInheritable Class SettingsDialog
         'lblRendererName
         '
         Me.lblRendererName.AutoSize = True
-        Me.lblRendererName.Location = New System.Drawing.Point(39, 197)
+        Me.lblRendererName.Location = New System.Drawing.Point(39, 200)
         Me.lblRendererName.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblRendererName.Name = "lblRendererName"
         Me.lblRendererName.Size = New System.Drawing.Size(111, 17)
@@ -245,19 +245,19 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'txtRendererName
         '
-        Me.txtRendererName.Location = New System.Drawing.Point(190, 197)
+        Me.txtRendererName.Location = New System.Drawing.Point(269, 197)
         Me.txtRendererName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtRendererName.Name = "txtRendererName"
-        Me.txtRendererName.Size = New System.Drawing.Size(353, 22)
+        Me.txtRendererName.Size = New System.Drawing.Size(368, 22)
         Me.txtRendererName.TabIndex = 16
         '
         'lblRendererOutput
         '
         Me.lblRendererOutput.AutoSize = True
-        Me.lblRendererOutput.Location = New System.Drawing.Point(565, 200)
+        Me.lblRendererOutput.Location = New System.Drawing.Point(39, 227)
         Me.lblRendererOutput.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblRendererOutput.Name = "lblRendererOutput"
-        Me.lblRendererOutput.Size = New System.Drawing.Size(222, 17)
+        Me.lblRendererOutput.Size = New System.Drawing.Size(205, 17)
         Me.lblRendererOutput.TabIndex = 17
         Me.lblRendererOutput.Text = "Play tracks from other apps on:"
         '
@@ -266,7 +266,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.cboRendererOutput.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboRendererOutput.DropDownWidth = 360
         Me.cboRendererOutput.FormattingEnabled = True
-        Me.cboRendererOutput.Location = New System.Drawing.Point(810, 197)
+        Me.cboRendererOutput.Location = New System.Drawing.Point(269, 224)
         Me.cboRendererOutput.Margin = New System.Windows.Forms.Padding(4)
         Me.cboRendererOutput.Name = "cboRendererOutput"
         Me.cboRendererOutput.Size = New System.Drawing.Size(200, 24)
@@ -295,7 +295,7 @@ Partial Friend NotInheritable Class SettingsDialog
         'chkEnableController
         '
         Me.chkEnableController.AutoSize = True
-        Me.chkEnableController.Location = New System.Drawing.Point(18, 227)
+        Me.chkEnableController.Location = New System.Drawing.Point(18, 259)
         Me.chkEnableController.Margin = New System.Windows.Forms.Padding(4)
         Me.chkEnableController.Name = "chkEnableController"
         Me.chkEnableController.Size = New System.Drawing.Size(568, 21)
@@ -324,10 +324,10 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'txtSrvName
         '
-        Me.txtSrvName.Location = New System.Drawing.Point(190, 142)
+        Me.txtSrvName.Location = New System.Drawing.Point(269, 142)
         Me.txtSrvName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtSrvName.Name = "txtSrvName"
-        Me.txtSrvName.Size = New System.Drawing.Size(353, 22)
+        Me.txtSrvName.Size = New System.Drawing.Size(368, 22)
         Me.txtSrvName.TabIndex = 4
         '
         'lblSrvIpAddress
@@ -344,7 +344,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         Me.cboSrvIpAddress.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboSrvIpAddress.FormattingEnabled = True
-        Me.cboSrvIpAddress.Location = New System.Drawing.Point(190, 44)
+        Me.cboSrvIpAddress.Location = New System.Drawing.Point(269, 40)
         Me.cboSrvIpAddress.Margin = New System.Windows.Forms.Padding(4)
         Me.cboSrvIpAddress.Name = "cboSrvIpAddress"
         Me.cboSrvIpAddress.Size = New System.Drawing.Size(241, 24)
@@ -353,7 +353,7 @@ Partial Friend NotInheritable Class SettingsDialog
         'lblSrvPort
         '
         Me.lblSrvPort.AutoSize = True
-        Me.lblSrvPort.Location = New System.Drawing.Point(448, 47)
+        Me.lblSrvPort.Location = New System.Drawing.Point(524, 47)
         Me.lblSrvPort.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvPort.Name = "lblSrvPort"
         Me.lblSrvPort.Size = New System.Drawing.Size(37, 17)
@@ -362,7 +362,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'txtSrvPort
         '
-        Me.txtSrvPort.Location = New System.Drawing.Point(493, 46)
+        Me.txtSrvPort.Location = New System.Drawing.Point(569, 44)
         Me.txtSrvPort.Margin = New System.Windows.Forms.Padding(4)
         Me.txtSrvPort.MaxLength = 6
         Me.txtSrvPort.Name = "txtSrvPort"
@@ -381,7 +381,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'numSrvMaxConnections
         '
-        Me.numSrvMaxConnections.Location = New System.Drawing.Point(190, 78)
+        Me.numSrvMaxConnections.Location = New System.Drawing.Point(269, 76)
         Me.numSrvMaxConnections.Margin = New System.Windows.Forms.Padding(4)
         Me.numSrvMaxConnections.Maximum = New Decimal(New Integer() {256, 0, 0, 0})
         Me.numSrvMaxConnections.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
@@ -389,6 +389,76 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.numSrvMaxConnections.Size = New System.Drawing.Size(93, 22)
         Me.numSrvMaxConnections.TabIndex = 10
         Me.numSrvMaxConnections.Value = New Decimal(New Integer() {16, 0, 0, 0})
+        '
+        'tabStats
+        '
+        Me.tabStats.Controls.Add(Me.lblStatServer)
+        Me.tabStats.Controls.Add(Me.chkLibOptSubmitPlayStats)
+        Me.tabStats.Controls.Add(Me.chkLibOptNoScrobble)
+        Me.tabStats.Controls.Add(Me.lblStatRenderer)
+        Me.tabStats.Controls.Add(Me.chkRendererNoScrobble)
+        Me.tabStats.Location = New System.Drawing.Point(4, 25)
+        Me.tabStats.Margin = New System.Windows.Forms.Padding(4)
+        Me.tabStats.Name = "tabStats"
+        Me.tabStats.Padding = New System.Windows.Forms.Padding(4)
+        Me.tabStats.Size = New System.Drawing.Size(1025, 474)
+        Me.tabStats.TabIndex = 7
+        Me.tabStats.Text = "Statistics"
+        Me.tabStats.UseVisualStyleBackColor = True
+        '
+        'lblStatServer
+        '
+        Me.lblStatServer.AutoSize = True
+        Me.lblStatServer.Location = New System.Drawing.Point(20, 25)
+        Me.lblStatServer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
+        Me.lblStatServer.Name = "lblStatServer"
+        Me.lblStatServer.Size = New System.Drawing.Size(320, 17)
+        Me.lblStatServer.TabIndex = 0
+        Me.lblStatServer.Text = "UPnP Server: other devices play from your library"
+        '
+        'chkLibOptSubmitPlayStats
+        '
+        Me.chkLibOptSubmitPlayStats.AutoSize = True
+        Me.chkLibOptSubmitPlayStats.Enabled = False
+        Me.chkLibOptSubmitPlayStats.Location = New System.Drawing.Point(41, 56)
+        Me.chkLibOptSubmitPlayStats.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibOptSubmitPlayStats.Name = "chkLibOptSubmitPlayStats"
+        Me.chkLibOptSubmitPlayStats.Size = New System.Drawing.Size(244, 21)
+        Me.chkLibOptSubmitPlayStats.TabIndex = 1
+        Me.chkLibOptSubmitPlayStats.Text = "Update play statistics in MusicBee"
+        Me.chkLibOptSubmitPlayStats.UseVisualStyleBackColor = True
+        '
+        'chkLibOptNoScrobble
+        '
+        Me.chkLibOptNoScrobble.AutoSize = True
+        Me.chkLibOptNoScrobble.Enabled = False
+        Me.chkLibOptNoScrobble.Location = New System.Drawing.Point(41, 85)
+        Me.chkLibOptNoScrobble.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibOptNoScrobble.Name = "chkLibOptNoScrobble"
+        Me.chkLibOptNoScrobble.Size = New System.Drawing.Size(206, 21)
+        Me.chkLibOptNoScrobble.TabIndex = 2
+        Me.chkLibOptNoScrobble.Text = "Do not scrobble these plays"
+        Me.chkLibOptNoScrobble.UseVisualStyleBackColor = True
+        '
+        'lblStatRenderer
+        '
+        Me.lblStatRenderer.AutoSize = True
+        Me.lblStatRenderer.Location = New System.Drawing.Point(20, 124)
+        Me.lblStatRenderer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
+        Me.lblStatRenderer.Name = "lblStatRenderer"
+        Me.lblStatRenderer.Size = New System.Drawing.Size(295, 17)
+        Me.lblStatRenderer.TabIndex = 3
+        Me.lblStatRenderer.Text = "UPnP Renderer: other apps play to MusicBee"
+        '
+        'chkRendererNoScrobble
+        '
+        Me.chkRendererNoScrobble.AutoSize = True
+        Me.chkRendererNoScrobble.Location = New System.Drawing.Point(36, 157)
+        Me.chkRendererNoScrobble.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkRendererNoScrobble.Name = "chkRendererNoScrobble"
+        Me.chkRendererNoScrobble.Size = New System.Drawing.Size(211, 21)
+        Me.chkRendererNoScrobble.TabIndex = 4
+        Me.chkRendererNoScrobble.Text = "Do not scrobble these tracks"
         '
         'tabPlayback
         '
@@ -1562,76 +1632,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lblLibPthTemplate.Text = "Template:"
         Me.lblLibPthTemplate.Visible = False
         '
-        'tabStats
-        '
-        Me.tabStats.Controls.Add(Me.lblStatServer)
-        Me.tabStats.Controls.Add(Me.chkLibOptSubmitPlayStats)
-        Me.tabStats.Controls.Add(Me.chkLibOptNoScrobble)
-        Me.tabStats.Controls.Add(Me.lblStatRenderer)
-        Me.tabStats.Controls.Add(Me.chkRendererNoScrobble)
-        Me.tabStats.Location = New System.Drawing.Point(4, 25)
-        Me.tabStats.Margin = New System.Windows.Forms.Padding(4)
-        Me.tabStats.Name = "tabStats"
-        Me.tabStats.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabStats.Size = New System.Drawing.Size(1025, 474)
-        Me.tabStats.TabIndex = 7
-        Me.tabStats.Text = "Statistics"
-        Me.tabStats.UseVisualStyleBackColor = True
-        '
-        'lblStatServer
-        '
-        Me.lblStatServer.AutoSize = True
-        Me.lblStatServer.Location = New System.Drawing.Point(20, 25)
-        Me.lblStatServer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
-        Me.lblStatServer.Name = "lblStatServer"
-        Me.lblStatServer.Size = New System.Drawing.Size(320, 17)
-        Me.lblStatServer.TabIndex = 0
-        Me.lblStatServer.Text = "UPnP Server: other devices play from your library"
-        '
-        'chkLibOptSubmitPlayStats
-        '
-        Me.chkLibOptSubmitPlayStats.AutoSize = True
-        Me.chkLibOptSubmitPlayStats.Enabled = False
-        Me.chkLibOptSubmitPlayStats.Location = New System.Drawing.Point(41, 56)
-        Me.chkLibOptSubmitPlayStats.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibOptSubmitPlayStats.Name = "chkLibOptSubmitPlayStats"
-        Me.chkLibOptSubmitPlayStats.Size = New System.Drawing.Size(244, 21)
-        Me.chkLibOptSubmitPlayStats.TabIndex = 1
-        Me.chkLibOptSubmitPlayStats.Text = "Update play statistics in MusicBee"
-        Me.chkLibOptSubmitPlayStats.UseVisualStyleBackColor = True
-        '
-        'chkLibOptNoScrobble
-        '
-        Me.chkLibOptNoScrobble.AutoSize = True
-        Me.chkLibOptNoScrobble.Enabled = False
-        Me.chkLibOptNoScrobble.Location = New System.Drawing.Point(41, 85)
-        Me.chkLibOptNoScrobble.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibOptNoScrobble.Name = "chkLibOptNoScrobble"
-        Me.chkLibOptNoScrobble.Size = New System.Drawing.Size(206, 21)
-        Me.chkLibOptNoScrobble.TabIndex = 2
-        Me.chkLibOptNoScrobble.Text = "Do not scrobble these plays"
-        Me.chkLibOptNoScrobble.UseVisualStyleBackColor = True
-        '
-        'lblStatRenderer
-        '
-        Me.lblStatRenderer.AutoSize = True
-        Me.lblStatRenderer.Location = New System.Drawing.Point(20, 124)
-        Me.lblStatRenderer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
-        Me.lblStatRenderer.Name = "lblStatRenderer"
-        Me.lblStatRenderer.Size = New System.Drawing.Size(295, 17)
-        Me.lblStatRenderer.TabIndex = 3
-        Me.lblStatRenderer.Text = "UPnP Renderer: other apps play to MusicBee"
-        '
-        'chkRendererNoScrobble
-        '
-        Me.chkRendererNoScrobble.AutoSize = True
-        Me.chkRendererNoScrobble.Location = New System.Drawing.Point(36, 157)
-        Me.chkRendererNoScrobble.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkRendererNoScrobble.Name = "chkRendererNoScrobble"
-        Me.chkRendererNoScrobble.Size = New System.Drawing.Size(211, 21)
-        Me.chkRendererNoScrobble.TabIndex = 4
-        Me.chkRendererNoScrobble.Text = "Do not scrobble these tracks"
-        '
         'tabEncoders
         '
         Me.tabEncoders.Controls.Add(Me.lblEncIntro)
@@ -1976,6 +1976,8 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabGeneral.ResumeLayout(False)
         Me.tabGeneral.PerformLayout()
         CType(Me.numSrvMaxConnections, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.tabStats.ResumeLayout(False)
+        Me.tabStats.PerformLayout()
         Me.tabPlayback.ResumeLayout(False)
         Me.tabPlayback.PerformLayout()
         Me.tabProfiles.ResumeLayout(False)
@@ -1995,8 +1997,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabUPnPPaths.ResumeLayout(False)
         Me.tabUPnPPaths.PerformLayout()
         Me.tabUPnPView.ResumeLayout(False)
-        Me.tabStats.ResumeLayout(False)
-        Me.tabStats.PerformLayout()
         Me.tabEncoders.ResumeLayout(False)
         Me.tabEncoders.PerformLayout()
         Me.tabDebug.ResumeLayout(False)

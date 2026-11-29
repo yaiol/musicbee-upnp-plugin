@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4 — 2026-11-29
+
+- General settings tab: "Play tracks from other apps on" now has its own line under the renderer name, aligned with the other fields
+
 ## 2.1.3 — 2026-11-29
 
 - New "Play tracks from other apps on" setting on the General tab: MusicBee switches to the chosen sound output while another app plays to it, then switches back
