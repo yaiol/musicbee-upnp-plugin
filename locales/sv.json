@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA-server och kontrollpunkt - yaiol-förgrening med biblioteksfilter som rotbehållare",
+  "PluginDescription": "UPnP/DLNA-plugin för MusicBee: dela ditt bibliotek, ta emot ljud från andra appar eller spela upp till valfri högtalare i nätverket.",
   "lblUpdateAvailable": "Ny version tillgänglig:",
   "lnkUpdateWhatsNew": "Nyheter",
   "lnkUpdateDownload": "Ladda ner",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Hierarkiska fält:",
   "FiltersFolderName": "Filter",
   "PlaylistsFolderName": "Spellistor",
-  "lblSrvSettings": "Serverinställningar för filströmning och biblioteksåtkomst:",
+  "lblSrvSettings": "Nätverksinställningar (alla UPnP-roller):",
   "lblSrvName": "Servernamn:",
   "lblSrvIpAddress": "IP-adress:",
   "lblSrvPort": "port:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Öppna sida",
   "colEncCurrent": "Aktuell",
   "colEncDownload": "Ladda ner",
-  "btnEncOpenFolder": "Öppna kodarmapp"
+  "btnEncOpenFolder": "Öppna kodarmapp",
+  "chkRendererNoScrobble": "Scrobbla inte dessa spår",
+  "chkLibOptNoScrobble": "Skrobbla inte dessa uppspelningar",
+  "tabStats": "Statistik",
+  "lblStatServer": "UPnP-server: andra enheter spelar upp från ditt bibliotek",
+  "lblStatRenderer": "UPnP-renderare: andra appar spelar upp till MusicBee",
+  "lblRendererOutput": "Spela upp spår från andra appar på:",
+  "cboRendererOutputDefault": "Samma som MusicBee"
 }

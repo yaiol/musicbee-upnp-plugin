@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA server a řídicí bod - yaiol fork s filtry knihovny jako kořenovými kontejnery",
+  "PluginDescription": "UPnP/DLNA plugin pro MusicBee: sdílejte svou knihovnu, přijímejte zvuk z jiných aplikací nebo přehrávejte na jakýkoli reproduktor v síti.",
   "lblUpdateAvailable": "Nová verze k dispozici:",
   "lnkUpdateWhatsNew": "Co je nového",
   "lnkUpdateDownload": "Stáhnout",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Hierarchická pole:",
   "FiltersFolderName": "Filtry",
   "PlaylistsFolderName": "Seznamy skladeb",
-  "lblSrvSettings": "Nastavení serveru pro streamování souborů a přístup ke knihovně:",
+  "lblSrvSettings": "Nastavení sítě (všechny role UPnP):",
   "lblSrvName": "Název serveru:",
   "lblSrvIpAddress": "IP adresa:",
   "lblSrvPort": "port:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Otevřít stránku",
   "colEncCurrent": "Aktuální",
   "colEncDownload": "Stáhnout",
-  "btnEncOpenFolder": "Otevřít složku kodérů"
+  "btnEncOpenFolder": "Otevřít složku kodérů",
+  "chkRendererNoScrobble": "Nescroblovat tyto skladby",
+  "chkLibOptNoScrobble": "Neskroblovat tyto přehrávky",
+  "tabStats": "Statistiky",
+  "lblStatServer": "UPnP Server: jiná zařízení přehrávají z vaší knihovny",
+  "lblStatRenderer": "UPnP Renderer: jiné aplikace přehrávají do MusicBee",
+  "lblRendererOutput": "Přehrávat skladby z jiných aplikací na:",
+  "cboRendererOutputDefault": "Stejné jako MusicBee"
 }

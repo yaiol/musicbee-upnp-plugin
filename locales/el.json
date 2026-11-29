@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "Διακομιστής UPnP/DLNA και σημείο ελέγχου - yaiol fork με φίλτρα βιβλιοθήκης ως ριζικά κοντέινερ",
+  "PluginDescription": "Πρόσθετο UPnP/DLNA για το MusicBee: διαθέστε τη βιβλιοθήκη σας, λάβετε ήχο από άλλες εφαρμογές ή αναπαράγετε σε οποιοδήποτε ηχείο στο δίκτυο.",
   "lblUpdateAvailable": "Διαθέσιμη νέα έκδοση:",
   "lnkUpdateWhatsNew": "Τι νέο υπάρχει",
   "lnkUpdateDownload": "Λήψη",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Ιεραρχικά πεδία:",
   "FiltersFolderName": "Φίλτρα",
   "PlaylistsFolderName": "Λίστες αναπαραγωγής",
-  "lblSrvSettings": "Ρυθμίσεις διακομιστή για ροή αρχείων και πρόσβαση βιβλιοθήκης:",
+  "lblSrvSettings": "Ρυθμίσεις δικτύου (όλοι οι ρόλοι UPnP):",
   "lblSrvName": "Όνομα διακομιστή:",
   "lblSrvIpAddress": "Διεύθυνση IP:",
   "lblSrvPort": "θύρα:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Άνοιγμα σελίδας",
   "colEncCurrent": "Τρέχον",
   "colEncDownload": "Λήψη",
-  "btnEncOpenFolder": "Άνοιγμα φακέλου κωδικοποιητών"
+  "btnEncOpenFolder": "Άνοιγμα φακέλου κωδικοποιητών",
+  "chkRendererNoScrobble": "Να μην καταγράφονται αυτά τα κομμάτια",
+  "chkLibOptNoScrobble": "Να μην καταγράφονται αυτές οι αναπαραγωγές",
+  "tabStats": "Στατιστικά",
+  "lblStatServer": "Διακομιστής UPnP: άλλες συσκευές αναπαράγουν από τη βιβλιοθήκη σας",
+  "lblStatRenderer": "UPnP Renderer: άλλες εφαρμογές αναπαράγουν στο MusicBee",
+  "lblRendererOutput": "Αναπαραγωγή κομματιών από άλλες εφαρμογές σε:",
+  "cboRendererOutputDefault": "Ίδιο με το MusicBee"
 }

@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA server and control point - yaiol fork with library filters as root containers",
+  "PluginDescription": "UPnP/DLNA plugin for MusicBee: serve your library, receive audio from other apps, or play to any speaker on the network.",
   "lblUpdateAvailable": "New version available:",
   "lnkUpdateWhatsNew": "What's new",
   "lnkUpdateDownload": "Download",
@@ -62,7 +62,7 @@
   "lblLibOptHierFields": "Hierarchical fields:",
   "FiltersFolderName": "Filters",
   "PlaylistsFolderName": "Playlists",
-  "lblSrvSettings": "Server settings for file streaming and library access:",
+  "lblSrvSettings": "Network settings (all UPnP roles):",
   "lblSrvName": "Server name:",
   "lblSrvIpAddress": "IP address:",
   "lblSrvPort": "port:",
@@ -132,6 +132,7 @@
   "lblLibPthAlbumGroup": "Group album by:",
   "lblLibOptRandomSource": "Random plays from:",
   "cboLibOptRandomSourceAll": "All Music",
+  "cboRendererOutputDefault": "Same as MusicBee",
   "EncTestBuiltin": "{0}: always available (encoded by the plugin itself)",
   "EncTestOk": "{0}: working",
   "EncTestNoConverter": "{0}: MusicBee has no file converter for this format",
@@ -154,5 +155,11 @@
   "EncOpenPage": "Open page",
   "colEncCurrent": "Current",
   "colEncDownload": "Download",
-  "btnEncOpenFolder": "Open encoders folder"
+  "btnEncOpenFolder": "Open encoders folder",
+  "chkRendererNoScrobble": "Do not scrobble these tracks",
+  "chkLibOptNoScrobble": "Do not scrobble these plays",
+  "tabStats": "Statistics",
+  "lblStatServer": "UPnP Server: other devices play from your library",
+  "lblStatRenderer": "UPnP Renderer: other apps play to MusicBee",
+  "lblRendererOutput": "Play tracks from other apps on:"
 }

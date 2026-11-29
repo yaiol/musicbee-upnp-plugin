@@ -44,7 +44,7 @@ Partial Friend NotInheritable Class SettingsDialog
         AddHandler chkDbgInfo.CheckedChanged, AddressOf chkDbgInfo_CheckedChanged
         Me.Font = Plugin.mbApiInterface.Setting_GetDefaultFont()
         Dim boldFont As New Font(Me.Font, FontStyle.Bold)
-        ' "Server settings…" is the only genuine section header here; the three role checkboxes
+        ' "Network settings…" is the only genuine section header here; the three role checkboxes
         ' below are peers and render in the normal font (their old bold-header styling is dropped).
         Me.lblSrvSettings.Font = boldFont
         ' ⚠ CLAUDE: a section header must derive its bold FROM Me.Font, never hardcode a family
@@ -55,11 +55,15 @@ Partial Friend NotInheritable Class SettingsDialog
         ' VS designer, which is what made it hard to see. Same rule for any new header.
         Me.lblDevCapabilities.Font = boldFont
         Me.lblDevProblems.Font = boldFont
+        Me.lblStatServer.Font = boldFont
+        Me.lblStatRenderer.Font = boldFont
         Me.chkEnableController.Checked = Plugin.Settings.EnablePlayToDevice
         Me.chkEnableMediaRenderer.Checked = Plugin.Settings.EnableMediaRenderer
+        Me.chkRendererNoScrobble.Checked = Plugin.Settings.RendererNoScrobble
         Me.chkPbkContinuousStream.Checked = Plugin.Settings.ContinuousOutput
         Me.txtSrvName.Text = Plugin.Settings.ServerName
         Me.txtRendererName.Text = Plugin.Settings.RendererName
+        LoadRendererOutputDevices()
         Me.cboSrvIpAddress.Items.Add("Automatic")
         Me.cboSrvIpAddress.SelectedIndex = 0
         For index As Integer = 0 To Plugin.hostAddresses.Length - 1
@@ -91,6 +95,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lstDevStreamingProfiles.EndUpdate()
         Me.chkSrvEnableBrowse.Checked = Plugin.Settings.EnableContentAccess
         Me.chkLibOptSubmitPlayStats.Checked = Plugin.Settings.ServerUpdatePlayStatistics
+        Me.chkLibOptNoScrobble.Checked = Plugin.Settings.ServerNoScrobble
         ' WYSIWYG prefixes prepended to filter/playlist names when pinned to the browse root.
         Me.txtLibOptFilterPrefix.Text = If(Plugin.Settings.FilterPrefix, "")
         Me.txtLibOptPlaylistPrefix.Text = If(Plugin.Settings.PlaylistPrefix, "")
@@ -127,6 +132,9 @@ Partial Friend NotInheritable Class SettingsDialog
         End Try
         isLoadComplete = True
         UpdateRoleTabs()
+        UpdateRoleSettings()
+        AddHandler chkEnableMediaRenderer.CheckedChanged, AddressOf chkEnableMediaRenderer_CheckedChanged
+        AddHandler chkLibOptSubmitPlayStats.CheckedChanged, AddressOf chkLibOptSubmitPlayStats_CheckedChanged
         AddHandler btnDevAddProfile.Click, AddressOf btnDevAddProfile_Click
         ' F40 - when continuous-stream is ticked, auto-untick force-native-stream on the active
         ' profile (they're incompatible: continuous-stream always transcodes). The user can
@@ -188,10 +196,54 @@ Partial Friend NotInheritable Class SettingsDialog
     End Sub
 
     Private Sub chkSrvEnableBrowse_CheckedChanged(sender As Object, e As EventArgs)
-        Dim enabled As Boolean = Me.chkSrvEnableBrowse.Checked
-        Me.chkLibOptSubmitPlayStats.Enabled = enabled
         ' EQ/DSP and ReplayGain moved to per-profile (Device Profiles section).
         UpdateRoleTabs()
+        UpdateRoleSettings()
+    End Sub
+
+    Private Sub chkEnableMediaRenderer_CheckedChanged(sender As Object, e As EventArgs)
+        UpdateRoleTabs()
+        UpdateRoleSettings()
+    End Sub
+
+    Private Sub chkLibOptSubmitPlayStats_CheckedChanged(sender As Object, e As EventArgs)
+        UpdateRoleSettings()
+    End Sub
+
+    ' "Same as MusicBee" first (index 0 = the empty setting), then MusicBee's output devices. A
+    ' saved device that is absent today (unplugged) stays listed, so saving does not forget it.
+    Private Sub LoadRendererOutputDevices()
+        Me.cboRendererOutput.Items.Add(Plugin.L("cboRendererOutputDefault"))
+        Dim names() As String = Nothing
+        Dim active As String = Nothing
+        If Plugin.mbApiInterface.Player_GetOutputDevices(names, active) AndAlso names IsNot Nothing Then
+            Me.cboRendererOutput.Items.AddRange(names)
+        End If
+        Dim saved As String = Plugin.Settings.RendererOutputDevice
+        If String.IsNullOrEmpty(saved) Then
+            Me.cboRendererOutput.SelectedIndex = 0
+        Else
+            If Not Me.cboRendererOutput.Items.Contains(saved) Then Me.cboRendererOutput.Items.Add(saved)
+            Me.cboRendererOutput.SelectedItem = saved
+        End If
+    End Sub
+
+    ' Greys out each role's own settings while that role is off, and a setting that only refines
+    ' another while that one is off. The network settings are shared by all roles and stay enabled.
+    Private Sub UpdateRoleSettings()
+        Dim server As Boolean = Me.chkSrvEnableBrowse.Checked
+        Me.lblSrvName.Enabled = server
+        Me.txtSrvName.Enabled = server
+        Me.lblStatServer.Enabled = server
+        Me.chkLibOptSubmitPlayStats.Enabled = server
+        Me.chkLibOptNoScrobble.Enabled = server AndAlso Me.chkLibOptSubmitPlayStats.Checked
+        Dim renderer As Boolean = Me.chkEnableMediaRenderer.Checked
+        Me.lblRendererName.Enabled = renderer
+        Me.txtRendererName.Enabled = renderer
+        Me.lblRendererOutput.Enabled = renderer
+        Me.cboRendererOutput.Enabled = renderer
+        Me.lblStatRenderer.Enabled = renderer
+        Me.chkRendererNoScrobble.Enabled = renderer
     End Sub
 
     ' Show/hide top-level tabs by which UPnP roles are enabled. Runtime only - the TabPage objects
@@ -199,12 +251,13 @@ Partial Friend NotInheritable Class SettingsDialog
     ' canonical order. Role → tabs:
     '   Server (browse)          → Library Options, Library Paths
     '   Server OR Control Point  → Playback, Device Profiles (both serve/transcode streams)
-    '   General, Debug           → always
-    ' (The Renderer role gates no tab - loopback playback uses none of these settings.)
+    '   Server OR Renderer       → Statistics
+    '   General, Encoders, Debug → always
     Private Sub UpdateRoleTabs()
         Dim server As Boolean = Me.chkSrvEnableBrowse.Checked
         Dim controlPoint As Boolean = Me.chkEnableController.Checked
-        Dim ordered() As System.Windows.Forms.TabPage = {Me.tabGeneral, Me.tabProfiles, Me.tabPlayback, Me.tabLibraryGeneral, Me.tabLibraryPaths, Me.tabEncoders, Me.tabDebug}
+        Dim renderer As Boolean = Me.chkEnableMediaRenderer.Checked
+        Dim ordered() As System.Windows.Forms.TabPage = {Me.tabGeneral, Me.tabStats, Me.tabProfiles, Me.tabPlayback, Me.tabLibraryGeneral, Me.tabLibraryPaths, Me.tabEncoders, Me.tabDebug}
         Dim selected As System.Windows.Forms.TabPage = Me.tbcMain.SelectedTab
         Me.tbcMain.SuspendLayout()
         Me.tbcMain.TabPages.Clear()
@@ -214,6 +267,8 @@ Partial Friend NotInheritable Class SettingsDialog
                 show = server OrElse controlPoint
             ElseIf page Is Me.tabLibraryGeneral OrElse page Is Me.tabLibraryPaths Then
                 show = server
+            ElseIf page Is Me.tabStats Then
+                show = server OrElse renderer
             Else
                 show = True
             End If
@@ -2206,6 +2261,8 @@ Partial Friend NotInheritable Class SettingsDialog
         Try
             Plugin.Settings.EnablePlayToDevice = Me.chkEnableController.Checked
             Plugin.Settings.EnableMediaRenderer = Me.chkEnableMediaRenderer.Checked
+            Plugin.Settings.RendererNoScrobble = Me.chkRendererNoScrobble.Checked
+            Plugin.Settings.RendererOutputDevice = If(Me.cboRendererOutput.SelectedIndex <= 0, "", Me.cboRendererOutput.SelectedItem.ToString())
             Plugin.Settings.ContinuousOutput = Me.chkPbkContinuousStream.Checked
             Plugin.Settings.ServerName = Me.txtSrvName.Text
             Plugin.Settings.RendererName = Me.txtRendererName.Text
@@ -2218,6 +2275,7 @@ Partial Friend NotInheritable Class SettingsDialog
             UpdateCurrentStreamingProfile()
             Plugin.Settings.EnableContentAccess = Me.chkSrvEnableBrowse.Checked
             Plugin.Settings.ServerUpdatePlayStatistics = Me.chkLibOptSubmitPlayStats.Checked
+            Plugin.Settings.ServerNoScrobble = Me.chkLibOptNoScrobble.Checked
             Plugin.Settings.FilterPrefix = Me.txtLibOptFilterPrefix.Text
             Plugin.Settings.PlaylistPrefix = Me.txtLibOptPlaylistPrefix.Text
             ' Index 0 is "(All Music)" = no filter; anything else is the filter basename itself.
@@ -2353,6 +2411,9 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabUPnPView.Text = Plugin.L("tabUPnPView")
         Me.tabDebug.Text = Plugin.L("tabDebug")
         Me.tabEncoders.Text = Plugin.L("tabEncoders")
+        Me.tabStats.Text = Plugin.L("tabStats")
+        Me.lblStatServer.Text = Plugin.L("lblStatServer")
+        Me.lblStatRenderer.Text = Plugin.L("lblStatRenderer")
         Me.lblEncIntro.Text = Plugin.L("lblEncIntro")
         Me.colEncFormat.Text = Plugin.L("colEncFormat")
         Me.colEncProgram.Text = Plugin.L("colEncProgram")
@@ -2371,17 +2432,20 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lblSrvSettings.Text = Plugin.L("lblSrvSettings")
         Me.lblSrvName.Text = Plugin.L("lblSrvName")
         Me.lblRendererName.Text = Plugin.L("lblRendererName")
+        Me.lblRendererOutput.Text = Plugin.L("lblRendererOutput")
         Me.lblSrvIpAddress.Text = Plugin.L("lblSrvIpAddress")
         Me.lblSrvPort.Text = Plugin.L("lblSrvPort")
         Me.lblSrvMaxConnections.Text = Plugin.L("lblSrvMaxConnections")
         Me.chkEnableController.Text = Plugin.L("chkEnableController")
         Me.chkEnableMediaRenderer.Text = Plugin.L("chkEnableMediaRenderer")
+        Me.chkRendererNoScrobble.Text = Plugin.L("chkRendererNoScrobble")
         Me.chkPbkContinuousStream.Text = Plugin.L("chkPbkContinuousStream")
         Me.lblPbkContinuousStream.Text = Plugin.L("lblPbkContinuousStream")
         Me.chkPbkBandwidthIsConstrained.Text = Plugin.L("chkPbkBandwidthIsConstrained")
         Me.chkPbkForceNativeStreamForRadio.Text = Plugin.L("chkPbkForceNativeStreamForRadio")
         Me.chkSrvEnableBrowse.Text = Plugin.L("chkSrvEnableBrowse")
         Me.chkLibOptSubmitPlayStats.Text = Plugin.L("chkLibOptSubmitPlayStats")
+        Me.chkLibOptNoScrobble.Text = Plugin.L("chkLibOptNoScrobble")
         Me.lblLibOptFilterPrefix.Text = Plugin.L("lblLibOptFilterPrefix")
         Me.lblLibOptPlaylistPrefix.Text = Plugin.L("lblLibOptPlaylistPrefix")
         Me.lblLibOptRandomSource.Text = Plugin.L("lblLibOptRandomSource")
@@ -2587,4 +2651,5 @@ Partial Friend NotInheritable Class SettingsDialog
     Private Sub cboDevTranscodeFormat_SelectedIndexChanged(sender As Object, e As EventArgs)
 
     End Sub
+
 End Class

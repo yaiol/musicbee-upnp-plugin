@@ -306,6 +306,10 @@ Partial Public Class Plugin
         ' the device has already auto-transitioned to that URL via NextURI. We just need to refresh
         ' MusicBee-side state (track duration, play position) without restarting the device.
         Private suppressNextSoapCall As Boolean = False
+        ' When the last play request was sent to the device (UTC ticks); 0 once the device has been
+        ' seen fetching audio from this server, or once the "never fetched" line has been logged.
+        Private playRequestTicks As Long = 0
+        Private Const neverFetchedDelayMs As Integer = 8000
         'Private supportPlayPause As Boolean = False
         'Private supportPlayNext As Boolean = False
         'Private supportPlayPrev As Boolean = False
@@ -773,10 +777,18 @@ Partial Public Class Plugin
                     ' it like user-initiated stop so we don't advance MusicBee on a false transition.
                     Dim recentSeek As Boolean = ((DateTime.UtcNow.Ticks - lastUserInitiatedSeek) < 5000 * TimeSpan.TicksPerMillisecond)
                     lastUserInitiatedStop = 0
+                    ' The device handles the track change itself only when a next track was actually
+                    ' handed to it. Supporting SetNextAVTransportURI is not enough: when nothing was
+                    ' queued for this track, a stop at its end is an ordinary end-of-track and MusicBee
+                    ' must be advanced here, exactly as for a device without the feature.
+                    Dim nextWasQueued As Boolean = supportSetNextInQueue AndAlso queueNextTrackPending
                     queueNextTrackPending = False
                     nextPlayUrl = ""
                     nextPlaySourceUrl = ""
-                    If (oldPlayState = PlayState.Playing OrElse oldPlayState = PlayState.Loading) AndAlso Not supportSetNextInQueue AndAlso Not stopInvokedByUser AndAlso Not recentSeek Then
+                    If (oldPlayState = PlayState.Playing OrElse oldPlayState = PlayState.Loading) AndAlso Not nextWasQueued AndAlso Not stopInvokedByUser AndAlso Not recentSeek Then
+                        If supportSetNextInQueue Then
+                            LogInformation("StateTimer", "stopped with no next track queued - advancing MusicBee")
+                        End If
                         ' F18 is handled implicitly: Player_PlayNextTrack returns False when there's no next
                         ' track, so the function falls through to the Stopped flow naturally. An explicit
                         ' NowPlayingList_IsAnyFollowingTracks() pre-check was tried but that API returns
@@ -1079,8 +1091,10 @@ Partial Public Class Plugin
                 End Try
                 currentPlayStartTimeEstimated = True
                 playToMode = True
+                playRequestTicks = DateTime.UtcNow.Ticks
                 Dim statusCode As String = PostSoapRequest(avTransportControlUrl, "SetAVTransportURI", "urn:schemas-upnp-org:service:AVTransport:1", New String() {"InstanceID", "CurrentURI", "CurrentURIMetaData"}, New String() {"0", url, metadata}, True)
                 If statusCode <> "200" Then
+                    playRequestTicks = 0
                     LogInformation("Play:SetAVTransportURI", "status=" & statusCode & ",url=" & url)
                     Return False
                 End If
@@ -1094,9 +1108,11 @@ Partial Public Class Plugin
                     avTransportStatusTimer.Change(100, statusTimerInterval)
                     Return True
                 Else
+                    playRequestTicks = 0
                     LogInformation("Play", "status=" & statusCode & ",url=" & url)
                 End If
             Catch ex As Exception
+                playRequestTicks = 0
                 LogError(ex, "Play")
             End Try
             Return False
@@ -1114,12 +1130,16 @@ Partial Public Class Plugin
             ' the device about whether each track is a discrete URI or part of the continuous flow.
             ' Mutually exclusive: when continuous-stream is on, skip NextURI entirely and let
             ' MusicBee's continuous output do the gapless work.
-            If Settings.ContinuousOutput Then Return False
+            If Settings.ContinuousOutput Then
+                LogInformation("QueueNext:Skipped", "continuous stream is on")
+                Return False
+            End If
             ' F41: a blank URL means "nothing to queue next" (last track, or user paused). Per the 2025
             ' fork's behaviour we tolerate this silently: returning False keeps the device from being
             ' sent an empty NextURI, unless the profile explicitly wants us to leave the queued URI in
             ' place (F8 - DoNotClearNextUri).
             If String.IsNullOrEmpty(url) Then
+                LogInformation("QueueNext:Skipped", "MusicBee gave no next track")
                 If streamingProfile IsNot Nothing AndAlso streamingProfile.DoNotClearNextUri Then
                     ' F8: don't clear what the device thinks is queued.
                     Return False
@@ -1235,6 +1255,7 @@ Partial Public Class Plugin
                 Try
                     avTransportStatusTimer.Change(Timeout.Infinite, Timeout.Infinite)
                     currentPlayPositionMs = CInt((DateTime.UtcNow.Ticks - currentPlayStartTicks) \ TimeSpan.TicksPerMillisecond)
+                    LogInformation("Pause", "pos=" & currentPlayPositionMs.ToString())
                     Dim statusCode As String = PostSoapRequest(avTransportControlUrl, "Pause", "urn:schemas-upnp-org:service:AVTransport:1", New String() {"InstanceID"}, New String() {"0"}, True)
                     If statusCode <> "200" Then
                         LogInformation("Pause", "status=" & statusCode)
@@ -1249,6 +1270,7 @@ Partial Public Class Plugin
         Public Sub ResumePlayback()
             If currentPlayState = PlayState.Paused Then
                 Try
+                    LogInformation("Resume", "pos=" & currentPlayPositionMs.ToString())
                     Dim statusCode As String = PostSoapRequest(avTransportControlUrl, "Play", "urn:schemas-upnp-org:service:AVTransport:1", New String() {"InstanceID", "Speed"}, New String() {"0", "1"}, True)
                     currentPlayStartTicks = DateTime.UtcNow.Ticks - currentPlayPositionMs * TimeSpan.TicksPerMillisecond
                     If statusCode <> "200" Then
@@ -1269,6 +1291,7 @@ Partial Public Class Plugin
                 Try
                     lastUserInitiatedStop = DateTime.UtcNow.Ticks
                     queueNextTrackPending = False
+                    LogInformation("Stop", "state=" & currentPlayState.ToString())
                     PostSoapRequest(avTransportControlUrl, "Stop", "urn:schemas-upnp-org:service:AVTransport:1", New String() {"InstanceID"}, New String() {"0"}, True, True)
                     currentPlayPositionMs = 0
                     If raiseNotification Then
@@ -1339,6 +1362,19 @@ Partial Public Class Plugin
                         End If
                     Else
                         LogError(ex, "StateTimer")
+                    End If
+                    ' The device accepted the play request but has not asked this server for the audio:
+                    ' it cannot reach us. Checked before the new state is processed, because a stop may
+                    ' start the next track and with it a new play request.
+                    If playRequestTicks <> 0 Then
+                        If Interlocked.Read(lastAudioRequestTicks) >= playRequestTicks Then
+                            playRequestTicks = 0
+                        ElseIf currentPlayState = PlayState.Stopped OrElse (DateTime.UtcNow.Ticks - playRequestTicks) > neverFetchedDelayMs * TimeSpan.TicksPerMillisecond Then
+                            playRequestTicks = 0
+                            LogInformation("Play:NeverFetched", "the device accepted the track but never asked this PC for the audio. " _
+                                & "It probably cannot reach this PC: check that the firewall on this PC allows inbound TCP connections on port " & boundServerPort _
+                                & " (" & PrimaryHostUrl & ").")
+                        End If
                     End If
                     If currentPlayState <> oldPlayState Then
                         LogInformation("StateTimer", currentPlayState.ToString & ",old=" & oldPlayState.ToString())

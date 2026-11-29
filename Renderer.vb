@@ -710,6 +710,7 @@ Partial Public Class Plugin
                     End If
                 End If
                 Dim startFrom As String = If(playingCache, target)
+                BeginRendererCast(startFrom)
                 If Not mbApiInterface.NowPlayingList_PlayNow(startFrom) Then
                     LogInformation("Renderer:Play", "MusicBee refused target=" & startFrom)
                     Throw New SoapException(716, "Resource not found")
@@ -725,6 +726,7 @@ Partial Public Class Plugin
                 ' Re-play the track already loaded (stopped, then Play again). ⚠ DIAGNOSTIC: this is
                 ' also the branch a bare Play lands in when a DIFFERENT controller connects and presses
                 ' play before setting its own URI - "target" is then the previous controller's track.
+                BeginRendererCast(target)
                 mbApiInterface.NowPlayingList_PlayNow(target)
                 rendererPlayingCacheFile = Nothing
                 LogInformation("Renderer:Play", "no new uri - replayed previous target=" & target)
@@ -791,6 +793,7 @@ Partial Public Class Plugin
                     Throw New SoapException(710, "Seek mode not supported")
                 End If
                 If Not String.Equals(rendererPlayingCacheFile, cached, StringComparison.OrdinalIgnoreCase) Then
+                    BeginRendererCast(cached)
                     If Not mbApiInterface.NowPlayingList_PlayNow(cached) Then
                         LogInformation("Renderer:Seek", "MusicBee refused local copy " & cached)
                         Throw New SoapException(716, "Resource not found")
@@ -1081,6 +1084,197 @@ Partial Public Class Plugin
         ClearRendererNext()
     End Sub
 
+    ' ── What MusicBee holds differently while another app plays to it ───────────────────────────
+    ' A "cast" lasts from the first track another app starts until the player stops or the user
+    ' plays something else. For exactly that long, as the settings ask:
+    '   scrobbling    - held off: the app that casts often scrobbles the track itself, so MusicBee
+    '                   doing it too records every play twice. Only a scrobbling that was ON is
+    '                   touched.
+    '   output device - switched to the chosen one when the cast begins, then switched back.
+    '
+    ' "Held by us" is a marker FILE per item, not memory and not a setting: it survives a MusicBee
+    ' that ended without restoring, and writing it saves nothing else of the user's configuration.
+    ' ⚠ The lock guards the set below ONLY - never hold it across a MusicBee call, which can raise
+    ' a notification on another thread that wants the same lock.
+    ' Every file or url handed to MusicBee since the cast began - a TrackChanged to anything else
+    ' means the user has taken the player back.
+    Private Shared ReadOnly rendererCastTargets As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+    Private Shared rendererCastTimer As Threading.Timer = Nothing
+    ' A stop is also what lies between two tracks of a controller that sends them one at a time, and
+    ' the end of a track is when MusicBee may still be submitting it: wait before restoring.
+    Private Const rendererCastEndDelayMs As Integer = 5000
+    Private Const rendererCastPollMs As Integer = 1000
+    ' Since when the player has been neither playing, paused nor loading (UTC ticks, 0 = it is one
+    ' of those), and the last state the watch saw, so only changes are logged.
+    Private Shared rendererStoppedSinceTicks As Long = 0
+    Private Shared rendererWatchedState As PlayState = PlayState.Undefined
+
+    Private Shared Function ScrobbleHeldMarker() As String
+        Return mbApiInterface.Setting_GetPersistentStoragePath() & "UPnPScrobbleHeld.dat"
+    End Function
+
+    ' Two lines: the device to go back to, then the one we switched to.
+    Private Shared Function OutputHeldMarker() As String
+        Return mbApiInterface.Setting_GetPersistentStoragePath() & "UPnPOutputHeld.dat"
+    End Function
+
+    ' Call BEFORE handing the target to MusicBee, so both are in place when the track starts.
+    ' Never throws: failing to hold either must not fail the cast.
+    Private Shared Sub BeginRendererCast(target As String)
+        Try
+            Dim castBegins As Boolean
+            SyncLock rendererCastTargets
+                castBegins = (rendererCastTargets.Count = 0)
+            End SyncLock
+            ' Only as the cast begins - switching between two of its tracks would cut the audio and
+            ' undo a device the user picked meanwhile. And before the target is registered, so a
+            ' notification raised by the switch is not read as the user taking the player back.
+            If castBegins Then SwitchRendererOutput()
+            SyncLock rendererCastTargets
+                rendererCastTargets.Add(target)
+                rendererStoppedSinceTicks = 0
+                If rendererCastTimer Is Nothing Then rendererCastTimer = New Threading.Timer(AddressOf WatchRendererPlayer, Nothing, Timeout.Infinite, Timeout.Infinite)
+                rendererCastTimer.Change(rendererCastPollMs, rendererCastPollMs)
+            End SyncLock
+            If Settings.RendererNoScrobble AndAlso mbApiInterface.Player_GetScrobbleEnabled() Then
+                ' Marker first: it must exist before the setting it undoes is changed.
+                IO.File.WriteAllText(ScrobbleHeldMarker(), "")
+                mbApiInterface.Player_SetScrobbleEnabled(False)
+                LogInformation("Renderer:Scrobble", "off while playing " & target)
+            End If
+        Catch ex As Exception
+            LogError(ex, "Renderer:BeginCast")
+        End Try
+    End Sub
+
+    Private Shared Sub SwitchRendererOutput()
+        Try
+            Dim wanted As String = Settings.RendererOutputDevice
+            If String.IsNullOrEmpty(wanted) Then Exit Sub
+            Dim names() As String = Nothing
+            Dim active As String = Nothing
+            If Not mbApiInterface.Player_GetOutputDevices(names, active) OrElse names Is Nothing Then
+                LogInformation("Renderer:Output", "MusicBee returned no output device list")
+                Exit Sub
+            End If
+            If String.Equals(active, wanted, StringComparison.Ordinal) Then Exit Sub
+            If Array.IndexOf(names, wanted) < 0 Then
+                LogInformation("Renderer:Output", "'" & wanted & "' is not available - playing on '" & active & "'")
+                Exit Sub
+            End If
+            ' A marker left by a restore that failed still knows the user's own device.
+            Dim original As String = active
+            Dim marker As String = OutputHeldMarker()
+            If IO.File.Exists(marker) Then
+                Dim held() As String = IO.File.ReadAllLines(marker)
+                If held.Length = 2 AndAlso String.Equals(active, held(1), StringComparison.Ordinal) Then original = held(0)
+            End If
+            IO.File.WriteAllLines(marker, New String() {original, wanted})
+            SetRendererOutput(wanted, "switched from '" & active & "' to")
+        Catch ex As Exception
+            LogError(ex, "Renderer:SwitchOutput")
+        End Try
+    End Sub
+
+    ' keepMarker: restore now AND check once more at the next startup.
+    Private Shared Sub RestoreRendererOutput(keepMarker As Boolean)
+        Try
+            Dim marker As String = OutputHeldMarker()
+            If Not IO.File.Exists(marker) Then Exit Sub
+            Dim held() As String = IO.File.ReadAllLines(marker)
+            If held.Length = 2 Then
+                Dim names() As String = Nothing
+                Dim active As String = Nothing
+                If Not mbApiInterface.Player_GetOutputDevices(names, active) OrElse names Is Nothing Then
+                    LogInformation("Renderer:Output", "MusicBee returned no output device list - restore postponed")
+                    Exit Sub
+                End If
+                ' Any other active device is one the user picked meanwhile: it stays. Unless ours
+                ' has gone, in which case what is active is MusicBee's fallback, not a choice.
+                If Not String.Equals(active, held(0), StringComparison.Ordinal) AndAlso
+                   (String.Equals(active, held(1), StringComparison.Ordinal) OrElse Array.IndexOf(names, held(1)) < 0) Then
+                    If Not SetRendererOutput(held(0), "restored") Then Exit Sub
+                End If
+            End If
+            If Not keepMarker Then IO.File.Delete(marker)
+        Catch ex As Exception
+            LogError(ex, "Renderer:RestoreOutput")
+        End Try
+    End Sub
+
+    ' The play state is logged around the change: what MusicBee does to a playing track when its
+    ' output device changes is MusicBee's, and this is where a test shows it.
+    Private Shared Function SetRendererOutput(deviceName As String, what As String) As Boolean
+        Dim before As PlayState = mbApiInterface.Player_GetPlayState()
+        Dim accepted As Boolean = mbApiInterface.Player_SetOutputDevice(deviceName)
+        LogInformation("Renderer:Output", If(accepted, "", "REFUSED - ") & what & " '" & deviceName & "', player state " &
+                       before.ToString() & " -> " & mbApiInterface.Player_GetPlayState().ToString())
+        Return accepted
+    End Function
+
+    ' keepMarker: see RestoreRendererOutput - the same applies to scrobbling.
+    Friend Shared Sub EndRendererCast(Optional keepMarker As Boolean = False)
+        Try
+            SyncLock rendererCastTargets
+                rendererCastTargets.Clear()
+                rendererWatchedState = PlayState.Undefined
+                If rendererCastTimer IsNot Nothing Then rendererCastTimer.Change(Timeout.Infinite, Timeout.Infinite)
+            End SyncLock
+            Dim marker As String = ScrobbleHeldMarker()
+            If IO.File.Exists(marker) Then
+                mbApiInterface.Player_SetScrobbleEnabled(True)
+                If Not keepMarker Then IO.File.Delete(marker)
+                LogInformation("Renderer:Scrobble", "restored")
+            End If
+        Catch ex As Exception
+            LogError(ex, "Renderer:EndCast")
+        End Try
+        RestoreRendererOutput(keepMarker)
+    End Sub
+
+    Friend Shared Sub OnRendererTrackChanged(sourceFileUrl As String)
+        SyncLock rendererCastTargets
+            If rendererCastTargets.Count = 0 OrElse sourceFileUrl Is Nothing OrElse rendererCastTargets.Contains(sourceFileUrl) Then Exit Sub
+        End SyncLock
+        LogInformation("Renderer:Cast", "not a cast track: " & sourceFileUrl)
+        EndRendererCast()
+    End Sub
+
+    ' Runs while a cast is on. Asks the player instead of waiting to be told it stopped: a missed
+    ' notification would leave everything held. Paused is not stopped - the cast goes on.
+    Private Shared Sub WatchRendererPlayer(unused As Object)
+        Try
+            Dim current As PlayState = mbApiInterface.Player_GetPlayState()
+            Dim changed As Boolean
+            Dim restore As Boolean = False
+            SyncLock rendererCastTargets
+                If rendererCastTargets.Count = 0 Then Exit Sub
+                changed = (current <> rendererWatchedState)
+                rendererWatchedState = current
+                If current = PlayState.Playing OrElse current = PlayState.Paused OrElse current = PlayState.Loading Then
+                    rendererStoppedSinceTicks = 0
+                ElseIf rendererStoppedSinceTicks = 0 Then
+                    rendererStoppedSinceTicks = DateTime.UtcNow.Ticks
+                Else
+                    restore = (DateTime.UtcNow.Ticks - rendererStoppedSinceTicks) >= rendererCastEndDelayMs * TimeSpan.TicksPerMillisecond
+                End If
+            End SyncLock
+            If changed Then LogInformation("Renderer:Cast", "player state " & current.ToString())
+            If restore Then EndRendererCast()
+        Catch ex As Exception
+            LogError(ex, "Renderer:WatchRendererPlayer")
+        End Try
+    End Sub
+
+    ' The user switched scrobbling back on during a cast: it is theirs again, nothing to restore.
+    Friend Shared Sub OnRendererScrobbleChanged()
+        Try
+            If mbApiInterface.Player_GetScrobbleEnabled() Then IO.File.Delete(ScrobbleHeldMarker())
+        Catch ex As Exception
+            LogError(ex, "Renderer:OnScrobbleChanged")
+        End Try
+    End Sub
+
     ' Hands MusicBee the next track, preferring its downloaded copy. Runs off the SOAP thread because
     ' it deliberately WAITS: NowPlayingList_PlayNow REPLACES the now-playing list, so queueing before
     ' the current track has actually started would put the next track into a list about to be thrown
@@ -1105,6 +1299,7 @@ Partial Public Class Plugin
             End If
             If target Is Nothing Then Exit Sub
             If Not String.Equals(rendererNextUri, uri, StringComparison.Ordinal) Then Exit Sub
+            BeginRendererCast(target)
             If mbApiInterface.NowPlayingList_QueueNext(target) Then
                 rendererQueuedNextFile = target
                 LogInformation("Renderer:QueueNext", "queued " & target)

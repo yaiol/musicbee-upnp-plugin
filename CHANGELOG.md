@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.3 — 2026-11-29
+
+- New "Play tracks from other apps on" setting on the General tab: MusicBee switches to the chosen sound output while another app plays to it, then switches back
+- New option to switch scrobbling off while another app plays to MusicBee, so tracks the sending app already scrobbles are not recorded twice
+- New option to count plays and skips from devices using your library without scrobbling them
+- New Statistics tab for the play statistics and scrobbling options; "Update play statistics in MusicBee" has moved there
+- Settings of a role that is switched off are now greyed out, and the server settings heading now reads "Network settings (all UPnP roles)"
+- Fixed MusicBee stopping after one track on players that support gapless playback when no next track had been handed to them
+- The debug log now says when a player accepts a track but never asks this PC for the audio, and points to the firewall and port
+- The debug log now records pause, resume and stop on a network player, and why a next track was not queued
+- New plugin description in MusicBee's plugin list
+- README: documented the new settings
+
 ## 2.1.2 — 2026-11-12
 
 - New Encoders tab in the settings: lists the encoder programs MusicBee uses to convert tracks, with the version installed on your machine, the current version each project publishes, and whether the program is a 32-bit or 64-bit build

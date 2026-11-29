@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "خادم UPnP/DLNA ونقطة تحكم - نسخة yaiol مع فلاتر المكتبة كحاويات جذرية",
+  "PluginDescription": "مكون إضافي UPnP/DLNA لـ MusicBee: لتقديم مكتبتك، استقبال الصوت من تطبيقات أخرى، أو التشغيل على أي مكبر صوت في الشبكة.",
   "lblUpdateAvailable": "يتوفر إصدار جديد:",
   "lnkUpdateWhatsNew": "ما الجديد",
   "lnkUpdateDownload": "تنزيل",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "الحقول الهرمية:",
   "FiltersFolderName": "الفلاتر",
   "PlaylistsFolderName": "قوائم التشغيل",
-  "lblSrvSettings": "إعدادات الخادم لتدفق الملفات والوصول إلى المكتبة:",
+  "lblSrvSettings": "إعدادات الشبكة (جميع أدوار UPnP):",
   "lblSrvName": "اسم الخادم:",
   "lblSrvIpAddress": "عنوان IP:",
   "lblSrvPort": "المنفذ:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "فتح الصفحة",
   "colEncCurrent": "الحالي",
   "colEncDownload": "تحميل",
-  "btnEncOpenFolder": "فتح مجلد المحولات"
+  "btnEncOpenFolder": "فتح مجلد المحولات",
+  "chkRendererNoScrobble": "لا تسجل هذه المسارات",
+  "chkLibOptNoScrobble": "لا تسجل هذه التشغيلات",
+  "tabStats": "إحصائيات",
+  "lblStatServer": "خادم UPnP: أجهزة أخرى تشغل من مكتبتك",
+  "lblStatRenderer": "عارض UPnP: تطبيقات أخرى تشغل إلى MusicBee",
+  "lblRendererOutput": "تشغيل المسارات من تطبيقات أخرى على:",
+  "cboRendererOutputDefault": "نفس MusicBee"
 }

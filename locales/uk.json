@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA сервер та точка керування - форк yaiol з фільтрами бібліотеки як кореневими контейнерами",
+  "PluginDescription": "Плагін UPnP/DLNA для MusicBee: надавайте доступ до своєї бібліотеки, отримуйте аудіо з інших програм або відтворюйте на будь-який динамік у мережі.",
   "lblUpdateAvailable": "Доступна нова версія:",
   "lnkUpdateWhatsNew": "Що нового",
   "lnkUpdateDownload": "Завантажити",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Ієрархічні поля:",
   "FiltersFolderName": "Фільтри",
   "PlaylistsFolderName": "Списки відтворення",
-  "lblSrvSettings": "Налаштування сервера для потокової передачі файлів та доступу до бібліотеки:",
+  "lblSrvSettings": "Налаштування мережі (усі ролі UPnP):",
   "lblSrvName": "Назва сервера:",
   "lblSrvIpAddress": "IP-адреса:",
   "lblSrvPort": "порт:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Відкрити сторінку",
   "colEncCurrent": "Поточний",
   "colEncDownload": "Завантажити",
-  "btnEncOpenFolder": "Відкрити теку кодувальників"
+  "btnEncOpenFolder": "Відкрити теку кодувальників",
+  "chkRendererNoScrobble": "Не скробблити ці треки",
+  "chkLibOptNoScrobble": "Не скробблити ці відтворення",
+  "tabStats": "Статистика",
+  "lblStatServer": "Сервер UPnP: інші пристрої відтворюють з вашої бібліотеки",
+  "lblStatRenderer": "Рендерер UPnP: інші програми відтворюють у MusicBee",
+  "lblRendererOutput": "Відтворювати треки з інших програм на:",
+  "cboRendererOutputDefault": "Так само, як MusicBee"
 }

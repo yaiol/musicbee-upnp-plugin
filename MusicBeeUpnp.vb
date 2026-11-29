@@ -49,6 +49,9 @@ Public Class Plugin
     ' it here. Everything that ADVERTISES the server (SSDP LOCATION, device URL, router port-forward,
     ' self-filtering) must use this, not Settings.ServerPort - clients discover the real port via SSDP.
     Public Shared boundServerPort As Integer = 9779
+    ' When a device last asked this server for an audio file (UTC ticks). Read after a play-to
+    ' request to tell whether the renderer could reach this server at all.
+    Friend Shared lastAudioRequestTicks As Long = 0
     Public Shared activeIpAddress As String = ""
     Public Shared RestartRequired As Boolean = False
 
@@ -136,6 +139,9 @@ Public Class Plugin
     End Sub
 
     Public Sub Close(ByVal reason As PluginCloseReason)
+        ' Not on the close thread: MusicBee may be gone before it runs. When MusicBee itself is
+        ' closing it may already have saved its settings, so the next startup restores once more.
+        EndRendererCast(reason = PluginCloseReason.MusicBeeClosing)
         RemoveHandler NetworkChange.NetworkAddressChanged, AddressOf NetworkChange_NetworkAddressChanged
         Dim closeThread As New Thread(AddressOf ExecuteClose) With {
             .IsBackground = True
@@ -220,6 +226,8 @@ Public Class Plugin
                 If mbApiInterface.Setting_GetValue(SettingId.SkipCountTriggerSeconds, value) AndAlso TypeOf value Is Integer Then
                     skipCountTriggerSeconds = DirectCast(value, Integer)
                 End If
+                ' MusicBee ended during a cast - give back what was held for it.
+                EndRendererCast()
                 Try
                     startTimeTicks = DateTime.UtcNow.Ticks
                     LogInformation("Initialise", DateTime.Now.ToString())
@@ -250,6 +258,9 @@ Public Class Plugin
                 ' SetNextAVTransportURI, the gapless transition has happened and AVTransport says the
                 ' next URI becomes the current one. Cheap no-op when nothing was queued.
                 PromoteRendererNextIfPlaying(sourceFileUrl)
+                OnRendererTrackChanged(sourceFileUrl)
+            Case NotificationType.PlayerScrobbleChanged
+                OnRendererScrobbleChanged()
             Case NotificationType.VolumeMuteChanged
                 If activeRenderingDevice IsNot Nothing Then
                     activeRenderingDevice.SetMute(mbApiInterface.Player_GetMute())
@@ -787,6 +798,10 @@ Public Class Plugin
         ' F2.01 - let other apps play TO MusicBee (MusicBee advertises a MediaRenderer device).
         ' Default OFF: opt-in network-control feature; off until the user enables it.
         Public EnableMediaRenderer As Boolean = False
+        ' Switch MusicBee's scrobbling off while a track another app plays to MusicBee is playing.
+        Public RendererNoScrobble As Boolean = False
+        ' Sound output used while another app plays to MusicBee; empty = whatever MusicBee is set to.
+        Public RendererOutputDevice As String = ""
         Public EnableContentAccess As Boolean = True
         Public ServerName As String = "MusicBee Media Library"
         Public RendererName As String = "MusicBee (yaiol)"
@@ -796,6 +811,8 @@ Public Class Plugin
         Public Udn As Guid = Guid.Empty
         Public DefaultProfileIndex As Integer = 0
         Public ServerUpdatePlayStatistics As Boolean = True
+        ' Record those server plays in MusicBee without scrobbling them.
+        Public ServerNoScrobble As Boolean = False
         Public ContinuousOutput As Boolean = False
         Public BandwidthConstrained As Boolean = False
         ' Always pass through radio streams in their native codec, even when the active
@@ -876,6 +893,8 @@ Public Class Plugin
         Public Shared EnableContentAccess As Boolean = True
         Public Shared EnablePlayToDevice As Boolean = True
         Public Shared EnableMediaRenderer As Boolean = False
+        Public Shared RendererNoScrobble As Boolean = False
+        Public Shared RendererOutputDevice As String = ""
         Public Shared ServerName As String = "MusicBee Media Library"
         Public Shared RendererName As String = "MusicBee (yaiol)"
         Public Shared IpAddress As String = ""
@@ -888,6 +907,7 @@ Public Class Plugin
         Public Shared StreamingProfiles As New List(Of StreamingProfile)
         Public Shared ProfileTemplates As New List(Of StreamingProfile)
         Public Shared ServerUpdatePlayStatistics As Boolean = True
+        Public Shared ServerNoScrobble As Boolean = False
         Public Shared ForceNativeStreamForRadio As Boolean = True
         ' Legacy hardcoded Music tree's auto-bucketing thresholds. Constants now - the global
         ' user-facing toggle was retired in favour of per-path [Letter] bucket checkboxes.
@@ -950,6 +970,8 @@ Public Class Plugin
             End If
             EnablePlayToDevice = data.EnablePlayToDevice
             EnableMediaRenderer = data.EnableMediaRenderer
+            RendererNoScrobble = data.RendererNoScrobble
+            RendererOutputDevice = data.RendererOutputDevice
             EnableContentAccess = data.EnableContentAccess
             ServerName = data.ServerName
             RendererName = data.RendererName
@@ -959,6 +981,7 @@ Public Class Plugin
             IpAddress = data.IpAddress
             DefaultProfileIndex = data.DefaultProfileIndex
             ServerUpdatePlayStatistics = data.ServerUpdatePlayStatistics
+            ServerNoScrobble = data.ServerNoScrobble
             ContinuousOutput = data.ContinuousOutput
             BandwidthConstrained = data.BandwidthConstrained
             ForceNativeStreamForRadio = data.ForceNativeStreamForRadio
@@ -1078,6 +1101,8 @@ Public Class Plugin
                 Dim data As New UPnPSettingsXmlData() With {
                     .EnablePlayToDevice = EnablePlayToDevice,
                     .EnableMediaRenderer = EnableMediaRenderer,
+                    .RendererNoScrobble = RendererNoScrobble,
+                    .RendererOutputDevice = RendererOutputDevice,
                     .EnableContentAccess = EnableContentAccess,
                     .ServerName = ServerName,
                     .RendererName = RendererName,
@@ -1087,6 +1112,7 @@ Public Class Plugin
                     .Udn = Udn,
                     .DefaultProfileIndex = DefaultProfileIndex,
                     .ServerUpdatePlayStatistics = ServerUpdatePlayStatistics,
+                    .ServerNoScrobble = ServerNoScrobble,
                     .ContinuousOutput = ContinuousOutput,
                     .BandwidthConstrained = BandwidthConstrained,
                     .ForceNativeStreamForRadio = ForceNativeStreamForRadio,

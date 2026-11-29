@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA sunucusu ve kontrol noktası - kitaplık filtrelerini kök kapsayıcılar olarak kullanan yaiol çatalı",
+  "PluginDescription": "MusicBee için UPnP/DLNA eklentisi: kitaplığınızı sunun, diğer uygulamalardan ses alın veya ağdaki herhangi bir hoparlöre oynatın.",
   "lblUpdateAvailable": "Yeni sürüm mevcut:",
   "lnkUpdateWhatsNew": "Yenilikler",
   "lnkUpdateDownload": "İndir",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Hiyerarşik alanlar:",
   "FiltersFolderName": "Filtreler",
   "PlaylistsFolderName": "Çalma Listeleri",
-  "lblSrvSettings": "Dosya akışı ve kitaplık erişimi için sunucu ayarları:",
+  "lblSrvSettings": "Ağ ayarları (tüm UPnP rolleri):",
   "lblSrvName": "Sunucu adı:",
   "lblSrvIpAddress": "IP adresi:",
   "lblSrvPort": "bağlantı noktası:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Sayfayı aç",
   "colEncCurrent": "Mevcut",
   "colEncDownload": "İndir",
-  "btnEncOpenFolder": "Kodlayıcılar klasörünü aç"
+  "btnEncOpenFolder": "Kodlayıcılar klasörünü aç",
+  "chkRendererNoScrobble": "Bu parçaları scrobble etme",
+  "chkLibOptNoScrobble": "Bu çalma işlemlerini scrobble etme",
+  "tabStats": "İstatistikler",
+  "lblStatServer": "UPnP Sunucusu: diğer cihazlar kütüphanenizden oynatır",
+  "lblStatRenderer": "UPnP İşleyici: diğer uygulamalar MusicBee'ye oynatır",
+  "lblRendererOutput": "Diğer uygulamalardan parçaları şurada çal:",
+  "cboRendererOutputDefault": "MusicBee ile aynı"
 }

@@ -173,9 +173,18 @@ The section below is the settings reference — what every option in the plugin'
 | **UPnP Control Point: add network UPnP/DLNA renderers as MusicBee output devices** | Role B — play *out* to a speaker/streamer. **On** by default. | Off if you don't push from MusicBee to anything. |
 | **UPnP Renderer: enable other apps to play to MusicBee** | Role C — let a phone play *to* MusicBee. **Off** by default; needs a restart to take effect. | On if you want your phone to drive playback on this PC. |
 | **renderer name** | The name this PC shows up as in your phone's play-to list. Takes effect immediately. | When several PCs run MusicBee and you need to tell them apart. |
+| **play tracks from other apps on** | The sound output MusicBee switches to while another app plays to it, switching back afterwards. "Same as MusicBee" (default) switches nothing. | When music sent from your phone should come out somewhere else than your own listening, e.g. a DAC instead of the PC speakers. |
 | **server name** | The name your other devices see when they discover MusicBee on the network. | Whatever you want. Default is fine. |
 | **IP address** | Which network interface MusicBee binds the server to. "Automatic" picks all interfaces. | Multi-network PCs (Wi-Fi + Ethernet + VPN): pick the one your devices are on. |
 | **port** | TCP port for the HTTP server. 9779 by default. If that port is already taken, the plugin scans upward for a free one automatically. | Only if another app is already using 9779, or your firewall demands a specific port. |
+
+### Statistics (play counts and scrobbling)
+
+| Option | What it does | When to change |
+|---|---|---|
+| **update play statistics in MusicBee** | UPnP Server: tracks other devices play from your library count towards MusicBee's play counts and last-played timestamps. | Off if you don't want those plays muddying your stats. |
+| **do not scrobble these plays** | UPnP Server: those plays are still counted in MusicBee, but not scrobbled. | When the app playing your library scrobbles them itself. |
+| **do not scrobble these tracks** | UPnP Renderer: MusicBee's scrobbling is off while another app plays to MusicBee, then switched back on. | When the app sending the music scrobbles it itself. |
 
 ### Playback (outgoing — MusicBee → renderer)
 
@@ -193,7 +202,6 @@ The section below is the settings reference — what every option in the plugin'
 |---|---|---|
 | **enable UPnP devices to browse and play from the MusicBee library** | Turns the server role on/off. | Off if you never browse MusicBee from another device. |
 | **bucket tree nodes by the first letter when more than N items** | If you have 10,000 artists, browsing one giant alphabetical list is painful. Bucketing groups them under A, B, C, … letters so you tap a letter first. N = the threshold to trigger bucketing. | Decrease N if buckets aren't appearing where you want them; increase if you'd rather scroll a flat list. |
-| **update play statistics in MusicBee** | Tracks played via UPnP count towards MusicBee's play counts and last-played timestamps. | Off if you don't want UPnP plays muddying your stats. |
 | **use the equaliser and DSP effects active in MusicBee** | Apply MusicBee's EQ / DSP plugins to outgoing audio. **Forces transcoding** — quality and CPU cost. **Silently ignored when the device's profile has "force native stream" ticked** (see precedence below). | On if you tune playback in MusicBee and want UPnP to sound the same — AND turn off force-native-stream for that profile. |
 | **level the playback volume using the replay gain mode active in MusicBee** | Apply ReplayGain. **Forces transcoding**. **Silently ignored when the device's profile has "force native stream" ticked**. | On if you want even loudness across albums — AND turn off force-native-stream for that profile. |
 

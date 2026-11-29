@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA szerver és vezérlőpont - yaiol fork könyvtárszűrőkkel, mint gyökérkonténerekkel",
+  "PluginDescription": "UPnP/DLNA bővítmény MusicBee-hez: megosztja a könyvtárát, fogad hangot más alkalmazásokból, vagy lejátszik bármely hálózati hangszórón.",
   "lblUpdateAvailable": "Új verzió elérhető:",
   "lnkUpdateWhatsNew": "Újdonságok",
   "lnkUpdateDownload": "Letöltés",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Hierarchikus mezők:",
   "FiltersFolderName": "Szűrők",
   "PlaylistsFolderName": "Lejátszási listák",
-  "lblSrvSettings": "Szerverbeállítások fájlstreameléshez és könyvtárhoz való hozzáféréshez:",
+  "lblSrvSettings": "Hálózati beállítások (összes UPnP szerepkör):",
   "lblSrvName": "Szerver neve:",
   "lblSrvIpAddress": "IP-cím:",
   "lblSrvPort": "port:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Oldal megnyitása",
   "colEncCurrent": "Jelenlegi",
   "colEncDownload": "Letöltés",
-  "btnEncOpenFolder": "Kódolók mappa megnyitása"
+  "btnEncOpenFolder": "Kódolók mappa megnyitása",
+  "chkRendererNoScrobble": "Ne scrobble-özze ezeket a számokat",
+  "chkLibOptNoScrobble": "Ne scrobble-özze ezeket a lejátszásokat",
+  "tabStats": "Statisztikák",
+  "lblStatServer": "UPnP szerver: más eszközök játszanak le a könyvtárából",
+  "lblStatRenderer": "UPnP renderelő: más alkalmazások játszanak le a MusicBee-re",
+  "lblRendererOutput": "Zeneszámok lejátszása más alkalmazásokból ezen:",
+  "cboRendererOutputDefault": "Ugyanaz, mint a MusicBee"
 }

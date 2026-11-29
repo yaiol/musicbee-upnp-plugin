@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA 서버 및 제어 지점 - 라이브러리 필터를 루트 컨테이너로 사용하는 yaiol 포크",
+  "PluginDescription": "MusicBee용 UPnP/DLNA 플러그인: 라이브러리를 공유하고, 다른 앱에서 오디오를 수신하거나, 네트워크의 모든 스피커로 재생합니다.",
   "lblUpdateAvailable": "새 버전 사용 가능:",
   "lnkUpdateWhatsNew": "새로운 기능",
   "lnkUpdateDownload": "다운로드",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "계층 필드:",
   "FiltersFolderName": "필터",
   "PlaylistsFolderName": "재생 목록",
-  "lblSrvSettings": "파일 스트리밍 및 라이브러리 액세스를 위한 서버 설정:",
+  "lblSrvSettings": "네트워크 설정 (모든 UPnP 역할):",
   "lblSrvName": "서버 이름:",
   "lblSrvIpAddress": "IP 주소:",
   "lblSrvPort": "포트:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "페이지 열기",
   "colEncCurrent": "현재",
   "colEncDownload": "다운로드",
-  "btnEncOpenFolder": "인코더 폴더 열기"
+  "btnEncOpenFolder": "인코더 폴더 열기",
+  "chkRendererNoScrobble": "이 트랙들을 스크로블하지 않음",
+  "chkLibOptNoScrobble": "이 재생 기록을 스크로블하지 않음",
+  "tabStats": "통계",
+  "lblStatServer": "UPnP 서버: 다른 장치에서 내 라이브러리의 콘텐츠를 재생합니다",
+  "lblStatRenderer": "UPnP 렌더러: 다른 앱에서 MusicBee로 재생합니다",
+  "lblRendererOutput": "다른 앱의 트랙을 다음에서 재생:",
+  "cboRendererOutputDefault": "MusicBee와 동일"
 }

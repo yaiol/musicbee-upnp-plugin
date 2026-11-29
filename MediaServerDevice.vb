@@ -89,6 +89,7 @@ Partial Public Class Plugin
         End Function
 
         Private Sub GetFile(request As HttpRequest)
+            Interlocked.Exchange(lastAudioRequestTicks, DateTime.UtcNow.Ticks)
             Dim filename As String = request.Url.Substring(request.Url.LastIndexOf("/"c) + 1)
             If filename.Length < 19 Then
                 LogInformation("GetFile", "Bad filename=" & request.Url)
@@ -213,6 +214,7 @@ Partial Public Class Plugin
         'End Function
 
         Private Sub GetEncodedFile(request As HttpRequest)
+            Interlocked.Exchange(lastAudioRequestTicks, DateTime.UtcNow.Ticks)
             Dim filename As String = request.Url.Substring(request.Url.LastIndexOf("/"c) + 1)
             If filename.Length < 19 Then
                 LogInformation("GetEncodedFile", "Bad filename=" & request.Url)
@@ -554,7 +556,7 @@ Partial Public Class Plugin
             Else
                 If currentPlayStatsUrl IsNot Nothing AndAlso String.Compare(url, currentPlayStatsUrl, StringComparison.OrdinalIgnoreCase) <> 0 AndAlso DateTime.UtcNow.Ticks >= skipCountTriggerStartTime AndAlso DateTime.UtcNow.Ticks < skipCountTriggerEndTime Then
                     ' increment skip count
-                    mbApiInterface.Player_UpdatePlayStatistics(currentPlayStatsUrl, PlayStatisticType.IncreaseSkipCount, False)
+                    mbApiInterface.Player_UpdatePlayStatistics(currentPlayStatsUrl, PlayStatisticType.IncreaseSkipCount, Settings.ServerNoScrobble)
                 End If
                 ' Clamp the trigger-time math against overflow. For radio / streaming sources
                 ' duration may legitimately be huge or zero - neither should crash the timer.
@@ -592,7 +594,7 @@ Partial Public Class Plugin
         Private Sub playStatisticsTimer_Tick(state As Object)
             If currentPlayStatsUrl IsNot Nothing Then
                 ' increment playcount
-                mbApiInterface.Player_UpdatePlayStatistics(currentPlayStatsUrl, PlayStatisticType.IncreasePlayCount, False)
+                mbApiInterface.Player_UpdatePlayStatistics(currentPlayStatsUrl, PlayStatisticType.IncreasePlayCount, Settings.ServerNoScrobble)
                 currentPlayStatsUrl = Nothing
             End If
         End Sub

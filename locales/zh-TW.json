@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA 伺服器與控制點 - yaiol 分支，以媒體庫篩選器作為根容器",
+  "PluginDescription": "MusicBee 的 UPnP/DLNA 外掛：分享您的音樂庫、接收來自其他應用程式的音訊，或播放到網路上的任何揚聲器。",
   "lblUpdateAvailable": "新版本可用：",
   "lnkUpdateWhatsNew": "最新消息",
   "lnkUpdateDownload": "下載",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "階層欄位：",
   "FiltersFolderName": "篩選器",
   "PlaylistsFolderName": "播放清單",
-  "lblSrvSettings": "檔案串流和媒體庫存取的伺服器設定：",
+  "lblSrvSettings": "網路設定 (所有 UPnP 角色):",
   "lblSrvName": "伺服器名稱：",
   "lblSrvIpAddress": "IP 位址：",
   "lblSrvPort": "連接埠：",
@@ -153,5 +153,12 @@
   "EncOpenPage": "開啟頁面",
   "colEncCurrent": "目前",
   "colEncDownload": "下載",
-  "btnEncOpenFolder": "開啟編碼器資料夾"
+  "btnEncOpenFolder": "開啟編碼器資料夾",
+  "chkRendererNoScrobble": "不記錄這些曲目",
+  "chkLibOptNoScrobble": "不記錄這些播放",
+  "tabStats": "統計",
+  "lblStatServer": "UPnP 伺服器：其他裝置從您的媒體庫播放",
+  "lblStatRenderer": "UPnP 渲染器：其他應用程式播放到 MusicBee",
+  "lblRendererOutput": "在以下裝置播放其他應用程式的曲目：",
+  "cboRendererOutputDefault": "與 MusicBee 相同"
 }

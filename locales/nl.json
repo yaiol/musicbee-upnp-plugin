@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "UPnP/DLNA-server en controlepunt - yaiol-fork met bibliotheekfilters als root-containers",
+  "PluginDescription": "UPnP/DLNA-plugin voor MusicBee: deel je bibliotheek, ontvang audio van andere apps of speel af naar elke luidspreker in het netwerk.",
   "lblUpdateAvailable": "Nieuwe versie beschikbaar:",
   "lnkUpdateWhatsNew": "Wat is nieuw",
   "lnkUpdateDownload": "Downloaden",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Hiërarchische velden:",
   "FiltersFolderName": "Filters",
   "PlaylistsFolderName": "Afspeellijsten",
-  "lblSrvSettings": "Serverinstellingen voor bestandsstreaming en bibliotheektoegang:",
+  "lblSrvSettings": "Netwerkinstellingen (alle UPnP-rollen):",
   "lblSrvName": "Servernaam:",
   "lblSrvIpAddress": "IP-adres:",
   "lblSrvPort": "poort:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Pagina openen",
   "colEncCurrent": "Huidig",
   "colEncDownload": "Downloaden",
-  "btnEncOpenFolder": "Map met encoders openen"
+  "btnEncOpenFolder": "Map met encoders openen",
+  "chkRendererNoScrobble": "Deze nummers niet scrobblen",
+  "chkLibOptNoScrobble": "Deze afspeelbeurten niet scrobblen",
+  "tabStats": "Statistieken",
+  "lblStatServer": "UPnP Server: andere apparaten spelen af vanuit uw bibliotheek",
+  "lblStatRenderer": "UPnP Renderer: andere apps spelen af naar MusicBee",
+  "lblRendererOutput": "Speel nummers van andere apps af op:",
+  "cboRendererOutputDefault": "Zelfde als MusicBee"
 }

@@ -1,5 +1,5 @@
 {
-  "PluginDescription": "Servidor y punto de control UPnP/DLNA - bifurcación de yaiol con filtros de biblioteca como contenedores raíz",
+  "PluginDescription": "Plugin UPnP/DLNA para MusicBee: comparte tu biblioteca, recibe audio de otras aplicaciones o reproduce en cualquier altavoz de la red.",
   "lblUpdateAvailable": "Nueva versión disponible:",
   "lnkUpdateWhatsNew": "Novedades",
   "lnkUpdateDownload": "Descargar",
@@ -61,7 +61,7 @@
   "lblLibOptHierFields": "Campos jerárquicos:",
   "FiltersFolderName": "Filtros",
   "PlaylistsFolderName": "Listas de reproducción",
-  "lblSrvSettings": "Configuración del servidor para la transmisión de archivos y el acceso a la biblioteca:",
+  "lblSrvSettings": "Configuración de red (todos los roles UPnP):",
   "lblSrvName": "Nombre del servidor:",
   "lblSrvIpAddress": "Dirección IP:",
   "lblSrvPort": "puerto:",
@@ -153,5 +153,12 @@
   "EncOpenPage": "Abrir página",
   "colEncCurrent": "Actual",
   "colEncDownload": "Descargar",
-  "btnEncOpenFolder": "Abrir carpeta de codificadores"
+  "btnEncOpenFolder": "Abrir carpeta de codificadores",
+  "chkRendererNoScrobble": "No registrar estas pistas",
+  "chkLibOptNoScrobble": "No registrar estas reproducciones",
+  "tabStats": "Estadísticas",
+  "lblStatServer": "Servidor UPnP: otros dispositivos reproducen desde tu biblioteca",
+  "lblStatRenderer": "UPnP Renderer: otras aplicaciones reproducen en MusicBee",
+  "lblRendererOutput": "Reproducir pistas de otras aplicaciones en:",
+  "cboRendererOutputDefault": "Igual que MusicBee"
 }
