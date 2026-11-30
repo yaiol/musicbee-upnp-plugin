@@ -310,6 +310,12 @@ Partial Public Class Plugin
         ' seen fetching audio from this server, or once the "never fetched" line has been logged.
         Private playRequestTicks As Long = 0
         Private Const neverFetchedDelayMs As Integer = 8000
+        ' When a track was sent to the device and it has not been seen playing it yet (UTC ticks);
+        ' 0 otherwise. While changing track some devices (WiiM Mini) report Stopped for a moment.
+        Private pendingStartTicks As Long = 0
+        ' Whether that track was sent right after a stop requested from MusicBee.
+        Private startFollowsUserStop As Boolean
+        Private Const trackStartGraceMs As Integer = 5000
         'Private supportPlayPause As Boolean = False
         'Private supportPlayNext As Boolean = False
         'Private supportPlayPrev As Boolean = False
@@ -1092,9 +1098,12 @@ Partial Public Class Plugin
                 currentPlayStartTimeEstimated = True
                 playToMode = True
                 playRequestTicks = DateTime.UtcNow.Ticks
+                pendingStartTicks = playRequestTicks
+                startFollowsUserStop = (playRequestTicks - lastUserInitiatedStop) < 5000 * TimeSpan.TicksPerMillisecond
                 Dim statusCode As String = PostSoapRequest(avTransportControlUrl, "SetAVTransportURI", "urn:schemas-upnp-org:service:AVTransport:1", New String() {"InstanceID", "CurrentURI", "CurrentURIMetaData"}, New String() {"0", url, metadata}, True)
                 If statusCode <> "200" Then
                     playRequestTicks = 0
+                    pendingStartTicks = 0
                     LogInformation("Play:SetAVTransportURI", "status=" & statusCode & ",url=" & url)
                     Return False
                 End If
@@ -1104,15 +1113,21 @@ Partial Public Class Plugin
                         If currentPlayStartTimeEstimated Then
                             currentPlayStartTicks = DateTime.UtcNow.Ticks
                         End If
+                        ' The wait for the track to start counts from the accepted play request.
+                        If pendingStartTicks <> 0 Then
+                            pendingStartTicks = DateTime.UtcNow.Ticks
+                        End If
                     End SyncLock
                     avTransportStatusTimer.Change(100, statusTimerInterval)
                     Return True
                 Else
                     playRequestTicks = 0
+                    pendingStartTicks = 0
                     LogInformation("Play", "status=" & statusCode & ",url=" & url)
                 End If
             Catch ex As Exception
                 playRequestTicks = 0
+                pendingStartTicks = 0
                 LogError(ex, "Play")
             End Try
             Return False
@@ -1362,6 +1377,29 @@ Partial Public Class Plugin
                         End If
                     Else
                         LogError(ex, "StateTimer")
+                    End If
+                    ' A Stopped report before the device has been seen playing the track just sent to it is
+                    ' the previous track being dropped, not the end of the new one: it is held back. A
+                    ' device still stopped when the wait is over really is stopped.
+                    If pendingStartTicks <> 0 Then
+                        If (DateTime.UtcNow.Ticks - pendingStartTicks) > trackStartGraceMs * TimeSpan.TicksPerMillisecond Then
+                            pendingStartTicks = 0
+                            ' It still counts as following the stop requested before the track was sent.
+                            If currentPlayState = PlayState.Stopped AndAlso startFollowsUserStop Then
+                                lastUserInitiatedStop = DateTime.UtcNow.Ticks
+                            End If
+                        ElseIf currentPlayState = PlayState.Stopped Then
+                            If oldPlayState = PlayState.Playing Then
+                                LogInformation("StateTimer", "device reports stopped while the track starts - waiting")
+                                currentPlayState = Plugin.PlayState.Loading
+                            Else
+                                currentPlayState = oldPlayState
+                            End If
+                        ElseIf (currentPlayState = PlayState.Playing OrElse currentPlayState = PlayState.Paused) _
+                            AndAlso Interlocked.Read(lastAudioRequestTicks) >= playRequestTicks Then
+                            ' Seen playing it: the audio has been fetched since the request.
+                            pendingStartTicks = 0
+                        End If
                     End If
                     ' The device accepted the play request but has not asked this server for the audio:
                     ' it cannot reach us. Checked before the new state is processed, because a stop may

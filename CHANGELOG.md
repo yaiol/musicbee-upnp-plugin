@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.5 — 2026-11-30
+
+- Fixed MusicBee switching to stopped while the player kept playing, when a player such as the WiiM Mini briefly reports "stopped" during a track change
+- The debug log now notes when such a report is held back, and no longer points to the firewall when it arrives before the player fetches the track
+
 ## 2.1.4 — 2026-11-29
 
 - General settings tab: "Play tracks from other apps on" now has its own line under the renderer name, aligned with the other fields
