@@ -79,6 +79,7 @@
     <Compile Include="EncoderCheck.vb" />
     <Compile Include="EncoderVersions.vb" />
     <Compile Include="EncodedCache.vb" />
+    <Compile Include="EventSubscription.vb" />
     <Compile Include="HttpRequest.vb" />
     <Compile Include="HttpResponse.vb" />
     <Compile Include="HttpServer.vb" />

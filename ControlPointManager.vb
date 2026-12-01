@@ -11,6 +11,7 @@ Partial Public Class Plugin
     Private Shared activeRenderingDevice As MediaRendererDevice
 
     Friend Class ControlPointManager
+        Friend Const eventCallbackPath As String = "/eventSub"
         Private listenerThreads() As Thread = Nothing
         Private listenerSockets() As Socket = Nothing
         Private started As Boolean = False
@@ -23,7 +24,7 @@ Partial Public Class Plugin
 
         Public Sub Start()
             Try
-                ''server.HttpServer.AddRoute("NOTIFY", "/eventSub", New HttpRouteDelegate(AddressOf ProcessEventSubscription))
+                server.HttpServer.AddRoute("NOTIFY", eventCallbackPath, New HttpRouteDelegate(AddressOf AcceptEvent))
                 If Settings.EnablePlayToDevice Then
                     ExecuteSearchForRenderingDevices()
                 End If
@@ -249,22 +250,14 @@ Partial Public Class Plugin
             End If
         End Sub
 
-        ''Private Sub ProcessEventSubscription(request As HttpRequest)
-        ''    Dim sid As String
-        ''    If request.Headers.TryGetValue("SID", sid) Then
-        ''        SyncLock renderingDevices
-        ''            Try
-        ''                If activeRenderingDevice IsNot Nothing Then
-        ''                    activeRenderingDevice.ProcessEventSubscription(sid, request)
-        ''                End If
-        ''            Catch
-        ''            End Try
-        ''        End SyncLock
-        ''    End If
-        ''    Dim response As HttpResponse = request.Response
-        ''    response.StateCode = 200
-        ''    response.SendHeaders()
-        ''End Sub
+        ' The events of an EventSubscription are only acknowledged: the player's state is polled.
+        ' The body is read first - closing the socket on unread data resets the sender's connection.
+        Private Sub AcceptEvent(request As HttpRequest)
+            request.GetContent()
+            Dim response As HttpResponse = request.Response
+            response.AddHeader(HttpHeader.ContentLength, "0")
+            response.SendHeaders()
+        End Sub
 
         <DllImport("ws2_32.dll", CharSet:=CharSet.Unicode)> _
         Private Shared Function closesocket(socketHandle As IntPtr) As Integer
@@ -320,10 +313,7 @@ Partial Public Class Plugin
         'Private supportPlayNext As Boolean = False
         'Private supportPlayPrev As Boolean = False
         'Private supportPlaySeek As Boolean = False
-        ''Private avTransportEventSid As String
-        ''Private avTransportEventTimeout As Integer
-        ''Private renderingControlEventSid As String
-        ''Private renderingControlEventTimeout As Integer
+        Private avTransportEvents As EventSubscription
         Private deviceMinVolume As UInteger = 0
         Private deviceMaxVolume As UInteger = 100
         Private currentVolume As UInteger
@@ -358,11 +348,9 @@ Partial Public Class Plugin
         Private ReadOnly renderingControlUrl As Uri
         Private ReadOnly renderingControlSCPDUri As Uri
         Private ReadOnly renderingControlEventUrl As Uri
-        ''Private ReadOnly renderingControlNotifyTimer As New Timer(AddressOf OnRenderingControlResubscribe, Nothing, Timeout.Infinite, Timeout.Infinite)
         Private ReadOnly avTransportControlUrl As Uri
         Private ReadOnly avTransportSCPDUri As Uri
         Private ReadOnly avTransportEventUrl As Uri
-        ''Private ReadOnly avTransportNotifyTimer As New Timer(AddressOf OnAvTransportResubscribe, Nothing, Timeout.Infinite, Timeout.Infinite)
         Private ReadOnly avTransportStatusTimer As New Timer(AddressOf OnAvTransportStatusCheck, Nothing, Timeout.Infinite, Timeout.Infinite)
         Private Shared ReadOnly userAgent As String = "User-Agent: MusicBee UPnP Plugin" & ControlChars.CrLf
 
@@ -496,8 +484,14 @@ Partial Public Class Plugin
                 End If
                 Activate(False)
             End If
-            ''avTransportNotifyTimer.Dispose()
-            ''renderingControlNotifyTimer.Dispose()
+            CloseEventSubscription()
+        End Sub
+
+        Private Sub CloseEventSubscription()
+            If avTransportEvents IsNot Nothing Then
+                avTransportEvents.Close()
+                avTransportEvents = Nothing
+            End If
         End Sub
 
         Public ReadOnly Property IsValidRenderer() As Boolean
@@ -647,22 +641,9 @@ Partial Public Class Plugin
                     If directory.SupportedMimeTypes Is Nothing Then
                         LogInformation("Activate:NoSinkInfo", FriendlyName & " - device returned no Sink element in GetProtocolInfo; codec support assumed (F34 fallback)")
                     End If
-                    ''values = SubscribeSoapRequest(avTransportEventUrl, primaryHostAddress & "/eventSub", Nothing)
-                    ''avTransportEventSid = values(0)
-                    ''If Integer.TryParse(values(1), avTransportEventTimeout) Then
-                    ''    avTransportEventTimeout *= 1000
-                    ''Else
-                    ''    avTransportEventTimeout = Timeout.Infinite
-                    ''End If
-                    ''avTransportNotifyTimer.Change(avTransportEventTimeout, avTransportEventTimeout)
-                    ''values = SubscribeSoapRequest(renderingControlEventUrl, PrimaryHostUrl & "/eventSub", Nothing)
-                    ''renderingControlEventSid = values(0)
-                    ''If Integer.TryParse(values(1), renderingControlEventTimeout) Then
-                    ''    renderingControlEventTimeout *= 1000
-                    ''Else
-                    ''    renderingControlEventTimeout = Timeout.Infinite
-                    ''End If
-                    ''renderingControlNotifyTimer.Change(renderingControlEventTimeout, renderingControlEventTimeout)
+                    ' Before the first state query: see EventSubscription.
+                    CloseEventSubscription()
+                    avTransportEvents = New EventSubscription(avTransportEventUrl, PrimaryHostUrl & ControlPointManager.eventCallbackPath)
                     StopPlayback()
                     GetPlayStateInformation()
                     InitialiseVolume()
@@ -676,12 +657,7 @@ Partial Public Class Plugin
                         currentPlayState = PlayState.Stopped
                         mbApiInterface.Player_Stop()
                     End If
-                    ''avTransportNotifyTimer.Change(Timeout.Infinite, Timeout.Infinite)
-                    ''UnsubscribeSoapRequest(avTransportEventUrl, avTransportEventSid)
-                    ''avTransportEventSid = Nothing
-                    ''renderingControlNotifyTimer.Change(Timeout.Infinite, Timeout.Infinite)
-                    ''UnsubscribeSoapRequest(renderingControlEventUrl, renderingControlEventSid)
-                    ''renderingControlEventSid = Nothing
+                    CloseEventSubscription()
                 End If
                 Return True
             Catch ex As XmlException
@@ -692,81 +668,6 @@ Partial Public Class Plugin
                 Return False
             End Try
         End Function
-
-        ''Public Sub ProcessEventSubscription(sid As String, request As HttpRequest)
-        ''    If isActive AndAlso String.Compare(sid, renderingControlEventSid, StringComparison.OrdinalIgnoreCase) = 0 Then   '' OrElse String.Compare(sid, avTransportEventSid, StringComparison.OrdinalIgnoreCase) = 0) Then
-        ''        Using stream As IO.MemoryStream = request.GetContent(), _
-        ''              reader As New XmlTextReader(stream)
-        ''            Do While reader.Read()
-        ''                If reader.NodeType = XmlNodeType.Element AndAlso String.Compare(reader.Name, "LastChange", StringComparison.OrdinalIgnoreCase) = 0 Then
-        ''                    Dim xml As String = reader.ReadString()
-        ''                    If xml.IndexOf("VolumeDB ", StringComparison.OrdinalIgnoreCase) <> -1 OrElse xml.IndexOf("Mute ", StringComparison.OrdinalIgnoreCase) <> -1 Then
-        ''                        'LogInformation("Volume", xml)
-        ''                        Using lastChangeReader As New XmlTextReader(xml, XmlNodeType.Document, Nothing)
-        ''                            Do While lastChangeReader.Read()
-        ''                                If lastChangeReader.NodeType = XmlNodeType.Element Then
-        ''                                    If String.Compare(lastChangeReader.Name, "VolumeDB", StringComparison.OrdinalIgnoreCase) = 0 AndAlso String.Compare(lastChangeReader.GetAttribute(0), "Master", StringComparison.OrdinalIgnoreCase) = 0 Then
-        ''                                        Dim value As Integer
-        ''                                        If Integer.TryParse(lastChangeReader.GetAttribute("val"), value) Then
-        ''                                            currentVolumeDb = value / 256.0F
-        ''                                            Debug.WriteLine("cur vol event=" & currentVolumeDb)
-        ''                                            Dim newVolume As Single = (currentVolumeDb - deviceMinVolumeDb) / (deviceMaxVolumeDb - deviceMinVolumeDb)
-        ''                                            mbApiInterface.Player_SetVolume(newVolume)
-        ''                                        End If
-        ''                                    ElseIf String.Compare(lastChangeReader.Name, "Mute", StringComparison.OrdinalIgnoreCase) = 0 AndAlso String.Compare(lastChangeReader.GetAttribute(0), "Master", StringComparison.OrdinalIgnoreCase) = 0 Then
-        ''                                        currentMute = (lastChangeReader.GetAttribute("val") = "1")
-        ''                                        mbApiInterface.Player_SetMute(currentMute)
-        ''                                    End If
-        ''                                    ''    If String.Compare(lastChangeReader.Name, "TransportState", StringComparison.OrdinalIgnoreCase) = 0 Then
-        ''                                    ''        Dim syncPlayState As Boolean = False
-        ''                                    ''        SyncLock resourceLock
-        ''                                    ''            Dim oldPlayState As PlayState = currentPlayState
-        ''                                    ''            Select Case lastChangeReader.GetAttribute("val")
-        ''                                    ''                Case "STOPPED"
-        ''                                    ''                    currentPlayState = PlayState.Stopped
-        ''                                    ''                Case "PLAYING"
-        ''                                    ''                    currentPlayState = PlayState.Playing
-        ''                                    ''                Case "PAUSED_PLAYBACK"
-        ''                                    ''                    currentPlayState = PlayState.Paused
-        ''                                    ''                Case "TRANSITIONING"
-        ''                                    ''                    currentPlayState = PlayState.Loading
-        ''                                    ''            End Select
-        ''                                    ''            Debug.WriteLine(Now.ToString() & ":event=" & currentPlayState.ToString & ",was=" & oldPlayState.ToString())
-        ''                                    ''            If currentPlayState <> oldPlayState Then
-        ''                                    ''                syncPlayState = ProcessNewPlayState(oldPlayState)
-        ''                                    ''            End If
-        ''                                    ''        End SyncLock
-        ''                                    ''        If syncPlayState Then
-        ''                                    ''            SyncNewPlayState()
-        ''                                    ''        End If
-        ''                                    ''    ElseIf String.Compare(lastChangeReader.Name, "TransportStatus", StringComparison.OrdinalIgnoreCase) = 0 Then
-        ''                                    ''        currentTransportStatus = lastChangeReader.ReadString()
-        ''                                    ''    Else
-        ''                                    ''        'CurrentPlayMode
-        ''                                    ''        'CurrentTrackURI
-        ''                                    ''        'CurrentTrackDuration val=
-        ''                                    ''        'CurrentMediaDuration val=
-        ''                                    ''        'TransportState
-        ''                                    ''        'CurrentTrackMetaData val=
-        ''                                    ''        'CurrentTrack val="0"
-        ''                                    ''        'NextAVTransportURI val="NOT_IMPLEMENTED"
-        ''                                    ''        'NumberOfTracks val="0"
-        ''                                    ''        'TransportStatus val="OK"
-        ''                                    ''        'TransportPlaySpeed val="1"
-        ''                                    ''        'Volume Channel="Master" val="65"
-        ''                                    ''        'Mute Channel="Master" val="0"
-        ''                                    ''        'VolumeDB Channel="Master" val="-1578"
-        ''                                    ''    End If
-        ''                                End If
-        ''                            Loop
-        ''                        End Using
-        ''                    End If
-        ''                    Exit Do
-        ''                End If
-        ''            Loop
-        ''        End Using
-        ''    End If
-        ''End Sub
 
         Private Function ProcessNewPlayState(oldPlayState As PlayState) As Boolean
             If Not playToMode Then
@@ -783,17 +684,23 @@ Partial Public Class Plugin
                     ' it like user-initiated stop so we don't advance MusicBee on a false transition.
                     Dim recentSeek As Boolean = ((DateTime.UtcNow.Ticks - lastUserInitiatedSeek) < 5000 * TimeSpan.TicksPerMillisecond)
                     lastUserInitiatedStop = 0
-                    ' The device handles the track change itself only when a next track was actually
-                    ' handed to it. Supporting SetNextAVTransportURI is not enough: when nothing was
-                    ' queued for this track, a stop at its end is an ordinary end-of-track and MusicBee
-                    ' must be advanced here, exactly as for a device without the feature.
-                    Dim nextWasQueued As Boolean = supportSetNextInQueue AndAlso queueNextTrackPending
+                    ' The device handles the track change itself only when it actually moved on to the
+                    ' track queued with it. Supporting SetNextAVTransportURI is not enough, and neither is
+                    ' accepting the queued track (Lyrion 9.0 accepts it and never plays it): otherwise a
+                    ' stop is an ordinary end-of-track and MusicBee must be advanced here, exactly as for
+                    ' a device without the feature.
+                    Dim nextWasTaken As Boolean = False
+                    If supportSetNextInQueue AndAlso queueNextTrackPending Then
+                        GetPlayPositionInformation()
+                        nextWasTaken = String.Equals(deviceCurrentTrackUri, nextPlayUrl, StringComparison.OrdinalIgnoreCase)
+                        currentPlayPositionMs = 0
+                    End If
                     queueNextTrackPending = False
                     nextPlayUrl = ""
                     nextPlaySourceUrl = ""
-                    If (oldPlayState = PlayState.Playing OrElse oldPlayState = PlayState.Loading) AndAlso Not nextWasQueued AndAlso Not stopInvokedByUser AndAlso Not recentSeek Then
+                    If (oldPlayState = PlayState.Playing OrElse oldPlayState = PlayState.Loading) AndAlso Not nextWasTaken AndAlso Not stopInvokedByUser AndAlso Not recentSeek Then
                         If supportSetNextInQueue Then
-                            LogInformation("StateTimer", "stopped with no next track queued - advancing MusicBee")
+                            LogInformation("StateTimer", "stopped without moving to a queued track - advancing MusicBee")
                         End If
                         ' F18 is handled implicitly: Player_PlayNextTrack returns False when there's no next
                         ' track, so the function falls through to the Stopped flow naturally. An explicit
@@ -1470,139 +1377,6 @@ Partial Public Class Plugin
             Catch
             End Try
         End Sub
-
-        ''Private Sub OnAvTransportResubscribe(parameters As Object)
-        ''    Try
-        ''        Dim values() As String = SubscribeSoapRequest(avTransportEventUrl, Nothing, avTransportEventSid)
-        ''        avTransportEventSid = values(0)
-        ''        If Integer.TryParse(values(1), avTransportEventTimeout) Then
-        ''            avTransportEventTimeout *= 1000
-        ''        Else
-        ''            avTransportEventTimeout = Timeout.Infinite
-        ''        End If
-        ''    Catch
-        ''    End Try
-        ''End Sub
-
-        ''Private Sub OnRenderingControlResubscribe(parameters As Object)
-        ''    Try
-        ''        Dim values() As String = SubscribeSoapRequest(renderingControlEventUrl, Nothing, renderingControlEventSid)
-        ''        renderingControlEventSid = values(0)
-        ''        If Integer.TryParse(values(1), renderingControlEventTimeout) Then
-        ''            renderingControlEventTimeout *= 1000
-        ''        Else
-        ''            renderingControlEventTimeout = Timeout.Infinite
-        ''        End If
-        ''    Catch ex As Exception
-        ''        LogError(ex, "RenderingControlResubscribe")
-        ''    End Try
-        ''End Sub
-
-        ''Private Function SubscribeSoapRequest(url As Uri, callback As String, sid As String) As String()
-        ''    Dim timeout As String = Nothing
-        ''    Dim header As New StringBuilder(1024)
-        ''    header.Append("SUBSCRIBE ")
-        ''    header.Append(url.PathAndQuery)
-        ''    header.Append(" HTTP/1.1")
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append("Host: ")
-        ''    header.Append(url.Authority)
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append(userAgent)
-        ''    If callback IsNot Nothing Then
-        ''        header.Append("Callback: <")
-        ''        header.Append(callback)
-        ''        header.Append(">"c)
-        ''        header.Append(ControlChars.CrLf)
-        ''        header.Append("Nt: upnp:event")
-        ''        header.Append(ControlChars.CrLf)
-        ''    Else
-        ''        ' may need to remove the  uuid:xxxxxxxxx from the sid for some renderers
-        ''        header.Append("SID: ")
-        ''        header.Append(sid)
-        ''        header.Append(ControlChars.CrLf)
-        ''    End If
-        ''    header.Append("Timeout: Second-1800")
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append("Content-Length: 0")
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append(ControlChars.CrLf)
-        ''    Dim headerData() As Byte = Encoding.ASCII.GetBytes(header.ToString())
-        ''    Using socket As New TcpClient(url.DnsSafeHost, url.Port), _
-        ''          socketStream As NetworkStream = socket.GetStream()
-        ''        socketStream.Write(headerData, 0, headerData.Length)
-        ''        socketStream.Flush()
-        ''        Using bufferStream As New IO.MemoryStream
-        ''            Dim line As String
-        ''            Do
-        ''                Dim b As Byte = CByte(socketStream.ReadByte())
-        ''                If b = 13 Then
-        ''                    ' ignore
-        ''                ElseIf b = 10 Then
-        ''                    If bufferStream.Position = 0 Then
-        ''                        Exit Do
-        ''                    End If
-        ''                    line = Encoding.ASCII.GetString(bufferStream.GetBuffer(), 0, CInt(bufferStream.Position))
-        ''                    If line.StartsWith("SID:", StringComparison.OrdinalIgnoreCase) Then
-        ''                        sid = line.Substring(4).Trim()
-        ''                    ElseIf line.StartsWith("TIMEOUT:", StringComparison.OrdinalIgnoreCase) Then
-        ''                        timeout = line.Substring(8).Trim()
-        ''                        If timeout.StartsWith("Second-", StringComparison.OrdinalIgnoreCase) Then
-        ''                            timeout = timeout.Substring(7)
-        ''                        End If
-        ''                    End If
-        ''                    bufferStream.Position = 0
-        ''                Else
-        ''                    bufferStream.WriteByte(b)
-        ''                End If
-        ''            Loop
-        ''        End Using
-        ''        socketStream.Close()
-        ''        socket.Close()
-        ''    End Using
-        ''    Return New String() {sid, timeout}
-        ''End Function
-
-        ''Private Sub UnsubscribeSoapRequest(url As Uri, sid As String)
-        ''    Dim timeout As String = Nothing
-        ''    Dim header As New StringBuilder(1024)
-        ''    header.Append("UNSUBSCRIBE ")
-        ''    header.Append(url.PathAndQuery)
-        ''    header.Append(" HTTP/1.1")
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append("Host: ")
-        ''    header.Append(url.Authority)
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append(userAgent)
-        ''    header.Append("SID: ")
-        ''    header.Append(sid)
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append("Content-Length: 0")
-        ''    header.Append(ControlChars.CrLf)
-        ''    header.Append(ControlChars.CrLf)
-        ''    Dim headerData() As Byte = Encoding.ASCII.GetBytes(header.ToString())
-        ''    Using socket As New TcpClient(url.DnsSafeHost, url.Port), _
-        ''          socketStream As NetworkStream = socket.GetStream()
-        ''        socketStream.Write(headerData, 0, headerData.Length)
-        ''        socketStream.Flush()
-        ''        Dim charCount As Integer = 0
-        ''        Do
-        ''            Dim b As Byte = CByte(socketStream.ReadByte())
-        ''            If b = 13 Then
-        ''                ' ignore
-        ''            ElseIf b = 10 Then
-        ''                If charCount = 0 Then
-        ''                    Exit Do
-        ''                End If
-        ''                charCount = 0
-        ''            Else
-        ''                charCount += 1
-        ''            End If
-        ''        Loop
-        ''        socketStream.Close()
-        ''        socket.Close()
-        ''    End Using
-        ''End Sub
 
         Private Function PostSoapRequest(url As Uri, action As String, service As String, Optional parameters() As String = Nothing, Optional arguments() As String = Nothing, Optional returnStatusCode As Boolean = False, Optional ignoreError As Boolean = False) As String
             Using bufferStream As New IO.MemoryStream, soapWriter As New XmlTextWriter(bufferStream, New UTF8Encoding(False))

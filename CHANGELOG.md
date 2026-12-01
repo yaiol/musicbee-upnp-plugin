@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.6 — 2026-12-01
+
+- Fixed playback stopping after the first track on players such as Daphile (Lyrion Music Server), which only report their playing state to an app that subscribed to their notifications; the plugin now subscribes, and renews the subscription while the player is selected
+- When a player stops without having moved on to the track queued for gapless playback, MusicBee now starts the next track itself instead of stopping, so players that accept a queued track but never play it carry on, with a short gap between tracks
+
 ## 2.1.5 — 2026-11-30
 
 - Fixed MusicBee switching to stopped while the player kept playing, when a player such as the WiiM Mini briefly reports "stopped" during a track change
