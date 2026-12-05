@@ -216,7 +216,7 @@ In the profile list, **●** marks every profile that at least one known device 
 
 #### Adding a profile
 
-**+** duplicates the selected profile. With no profile selected (a category heading, or after clicking below the list) it adds a new empty one. A copy keeps its source's matching text, so the source goes on applying until you make the copy's text more precise.
+**+** adds a new empty profile. The copy button duplicates the selected one. A copy keeps its source's matching text, so the source goes on applying until you make the copy's text more precise.
 
 #### Testing a player
 
