@@ -284,7 +284,9 @@ Radio and Podcasts are **permanently paired** with their own category templates,
 
 ### Paths (discovery path templates)
 
-A **discovery path** is the route a browser walks inside a node: `Album Artist → Album → Tracks`, a flat track list, by Genre, by Year… A path is one or more **levels** (the field each groups by) ending in a **leaf** (albums-then-tracks, or a flat list). A node can carry several paths, so it offers more than one way in.
+A **discovery path** is the route a browser walks inside a node: `Album Artist → Album → Tracks`, a flat track list, by Genre, by Year… A path is one or more **levels** (the field each groups by) ending in a **leaf** (albums-then-tracks, or a flat list). A node can carry several paths, so it offers more than one way in. The copy button under the path list duplicates the selected path, ready to be changed.
+
+The copy button under the template list duplicates the selected Standard template, with all its paths.
 
 Templates are listed in two bands: **Standard** — where your own templates live and every new one is created — and **Reserved**, holding the Radio and Podcasts templates. The available grouping fields follow the band, because not every field means something for every node (a radio station has no album; a podcast episode has a subscription, a folder and a publish date but no album artist).
 
