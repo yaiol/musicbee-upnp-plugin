@@ -206,7 +206,21 @@ This is the densest part of the dialog. Each profile tells the plugin "for devic
 
 #### Picking which profile applies
 
-The plugin looks at the `User-Agent` header sent by the device. If it matches a profile's "applies when user-agent contains" field, that profile is used. Multiple fragments can be separated by `|` (e.g. `Linn|ChorusDS|BubbleDS`). Otherwise the **Generic Device** profile applies as fallback.
+The plugin looks at the `User-Agent` header sent by the device. If it matches a profile's "applies when user-agent contains" field, that profile is used. Multiple fragments can be separated by `|` (e.g. `Linn|ChorusDS|BubbleDS`). When several profiles match, the one with the longest matching fragment wins, as the most specific (`Linn Klimax` over `Linn`); of two equally long, the first stored. For a player MusicBee plays to, the text searched is its model description and server software name. Otherwise the **Generic Device** profile applies as fallback.
+
+In the profile list, **●** marks every profile that at least one known device gets, and a line under the editor names the devices of the profile shown. Known devices are the players found on the network and the clients that used the library.
+
+#### Reporting a problem
+
+**Debug > Log > Save diagnostics** writes one zip file to the desktop: a summary (versions, roles, address, and the known devices with their profiles), then the whole log and the plugin's settings files, unfiltered. Turn **Log debug information** on and reproduce the problem first. The file holds local IP addresses, device names and music file paths.
+
+#### Adding a profile
+
+**+** duplicates the selected profile. With no profile selected (a category heading, or after clicking below the list) it adds a new empty one. A copy keeps its source's matching text, so the source goes on applying until you make the copy's text more precise.
+
+#### Testing a player
+
+On **Debug > Devices**, select a player and click **Test**: the plugin sends it a four second tone and reports how far it got (refused, accepted but never fetched from this PC, fetched but not started, or playing). It asks before interrupting a player busy with something else, and refuses while MusicBee itself is playing to it.
 
 #### How to find your device's user-agent
 
@@ -219,7 +233,7 @@ The plugin looks at the `User-Agent` header sent by the device. If it matches a 
 | Field | What it does |
 |---|---|
 | **name** | Display name of the profile. |
-| **applies when the user-agent contains** | Matching fragments separated by `\|`. The first fragment found wins. |
+| **applies when the user-agent contains** | Matching fragments separated by `\|`. Any one of them is enough; the longest one found decides between profiles. |
 | **maximum picture size** | Max pixel dimension for album art sent to this device. 160 is the DLNA standard; some devices accept larger. |
 | **output sample rate (from / to)** | Allowed range for this device. Source files outside the range get sample-rate-converted (forces transcoding). |
 | **channels: stereo only** | If the device only does 2-channel, this downmixes 5.1 / multi-channel to stereo. |
