@@ -174,17 +174,12 @@ The section below is the settings reference — what every option in the plugin'
 | **UPnP Renderer: enable other apps to play to MusicBee** | Role C — let a phone play *to* MusicBee. **Off** by default; needs a restart to take effect. | On if you want your phone to drive playback on this PC. |
 | **renderer name** | The name this PC shows up as in your phone's play-to list. Takes effect immediately. | When several PCs run MusicBee and you need to tell them apart. |
 | **play tracks from other apps on** | The sound output MusicBee switches to while another app plays to it, switching back afterwards. "Same as MusicBee" (default) switches nothing. | When music sent from your phone should come out somewhere else than your own listening, e.g. a DAC instead of the PC speakers. |
+| **do not scrobble these tracks** | UPnP Renderer: MusicBee's scrobbling is off while another app plays to MusicBee, then switched back on. | When the app sending the music scrobbles it itself. |
 | **server name** | The name your other devices see when they discover MusicBee on the network. | Whatever you want. Default is fine. |
-| **IP address** | Which network interface MusicBee binds the server to. "Automatic" picks all interfaces. | Multi-network PCs (Wi-Fi + Ethernet + VPN): pick the one your devices are on. |
-| **port** | TCP port for the HTTP server. 9779 by default. If that port is already taken, the plugin scans upward for a free one automatically. | Only if another app is already using 9779, or your firewall demands a specific port. |
-
-### Statistics (play counts and scrobbling)
-
-| Option | What it does | When to change |
-|---|---|---|
 | **update play statistics in MusicBee** | UPnP Server: tracks other devices play from your library count towards MusicBee's play counts and last-played timestamps. | Off if you don't want those plays muddying your stats. |
 | **do not scrobble these plays** | UPnP Server: those plays are still counted in MusicBee, but not scrobbled. | When the app playing your library scrobbles them itself. |
-| **do not scrobble these tracks** | UPnP Renderer: MusicBee's scrobbling is off while another app plays to MusicBee, then switched back on. | When the app sending the music scrobbles it itself. |
+| **IP address** | Which network interface MusicBee binds the server to. "Automatic" picks all interfaces. | Multi-network PCs (Wi-Fi + Ethernet + VPN): pick the one your devices are on. |
+| **port** | TCP port for the HTTP server. 9779 by default. If that port is already taken, the plugin scans upward for a free one automatically. | Only if another app is already using 9779, or your firewall demands a specific port. |
 
 ### Playback (outgoing — MusicBee → renderer)
 
