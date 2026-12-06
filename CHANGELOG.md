@@ -12,8 +12,9 @@
 - Replace the error log with a debug log in CSV format: Debug > Log groups repeated errors and has a Save log button
 - Add Save diagnostics: one zip on your desktop with a summary, the log and the settings, to attach to a bug report
 - Add an Encoders tab under Debug that tests each encoder MusicBee names, with a button that opens the encoders folder
-- Merge library paths where one is the prefix of another, and list a single merged group directly at the root
+- Merge discovery paths that start the same way, and list a single merged group directly at the root
 - Drop the local and remote address from log lines; the remote address now appears in the Device column
+- Add a device profile option, Force the audio/mp3 type for MP3, for devices that expect that name for MP3
 - Remove the Renderer debug tab
 
 ## 2.1.6 — 2026-12-01
