@@ -141,7 +141,7 @@ The DLL is named `mb_UPnP_yaiol.dll` and the plugin announces itself as **MusicB
 | **What's new** | [Release notes](https://apps.yaiol.com/p/musicbee-upnp-plugin/help/releases/) |
 | **Product page** | [apps.yaiol.com](https://apps.yaiol.com/p/musicbee-upnp-plugin/) |
 
-The section below is the settings reference — what every option in the plugin's own dialog does.
+The section below is the settings reference — what every option in the plugin's own dialog does. The dialog follows the colours of the MusicBee skin you use. **Backup** and **Restore**, beside Save and Close, write your settings and views to one zip file and bring them back (see *Backup and restore* below).
 
 ---
 
@@ -193,6 +193,8 @@ The section below is the settings reference — what every option in the plugin'
 
 ### Library (incoming — UPnP clients → MusicBee)
 
+The **Library** tab has two sub-tabs: **Options**, described here, and **Paths**, whose **View** and **Paths** pages are described further down.
+
 | Option | What it does | When to change |
 |---|---|---|
 | **enable UPnP devices to browse and play from the MusicBee library** | Turns the server role on/off. | Off if you never browse MusicBee from another device. |
@@ -224,9 +226,9 @@ On **Debug > Devices**, select a player and click **Test**: the plugin sends it 
 
 #### How to find your device's user-agent
 
-1. Open the **Debug** tab, tick **log debug information**, click **Save**.
-2. Play something from the device.
-3. Reopen the settings, go to Debug, click **View**. The log shows the device's user-agent on an "useragent=" line.
+The **Debug → Devices** tab lists every player the plugin found and every client that browsed or played your library, each with its identification. Browse or play something from the device, select its row, and click **Create Profile** to start a profile from it.
+
+To see the requests themselves, tick **log debug information** on **Debug → Log** and read the device's lines in the log table.
 
 #### Per-profile fields
 
@@ -288,6 +290,8 @@ A **discovery path** is the route a browser walks inside a node: `Album Artist �
 
 The copy button under the template list duplicates the selected Standard template, with all its paths.
 
+When one library path is the start of a longer one, the two are merged into one tree, and a single merged group is listed directly at the root.
+
 Templates are listed in two bands: **Standard** — where your own templates live and every new one is created — and **Reserved**, holding the Radio and Podcasts templates. The available grouping fields follow the band, because not every field means something for every node (a radio station has no album; a podcast episode has a subscription, a folder and a publish date but no album artist).
 
 When a path ends in the **Album → Tracks** leaf, you also choose what counts as one album — pick one or more fields (Album, Sort Album, Year, Album Artist), each sortable ascending or descending, which together decide what fuses into one album, how its heading reads, and the order albums appear.
@@ -296,12 +300,19 @@ Defaults are sensible (new filters group by album artist; playlists and the Inbo
 
 ### Debug
 
-| Option | What it does | When to use |
+Five sub-tabs.
+
+| Tab | What it does | When to use |
 |---|---|---|
-| **log debug information** | Writes every SOAP call, every codec decision, every error to a log file. | On while troubleshooting; off otherwise (the log grows fast). |
-| **clear log on plugin startup** | Starts a fresh log each time MusicBee launches. | On when logging long-term, so the file doesn't grow forever. |
-| **View** / **Clear log** | Open the log in Notepad, or empty it. | After enabling logging. |
-| **Read last query** / **Run query** / **Fetch tags for first 5** | Developer tools — replay the last library query, run one by hand, inspect the tags returned. | Diagnosing why a node browses wrong. Most users never touch these. |
+| **Log** | **log debug information** records every request, the device that made it and each codec decision, one line per entry in a table you can filter; repeated errors are grouped. The file is `UpnpLog.csv` in the plugin's data folder. **clear log on plugin startup** starts a fresh log each time MusicBee launches. **View** opens the file, **Clear log** empties it, **Save diagnostics** writes one zip to the desktop (see *Reporting a problem*). | On while troubleshooting; off otherwise (the log grows fast). |
+| **Query** | **Read last query** / **Run query**: developer tools — replay the last library query, run one by hand. | Diagnosing why a node browses wrong. Most users never touch these. |
+| **Devices** | The players found on the network and the clients that browsed or played your library, one row each: address, type, the profile it gets, and its state. For a player, **Stream** shows the format it was last sent and **Next track** whether it takes a queued next track. **Scan** looks for players again, **Test** plays a short tone (see *Testing a player*), **Create Profile** starts a profile from the selected device, **Clear history** forgets the clients. | To see which profile a device gets, and why a device plays the way it does. |
+| **Formats** | Pick a player and click **Test formats**: the plugin sends it a short test tone in each output format (FLAC 24-bit, WAV 24- and 16-bit, WAV 44.1 kHz, AAC, Ogg Vorbis, MP3), each followed by a second tone queued as the next track. For each format the table shows whether it played, how long the player took to start (**Delay**), whether the player then asked this PC for the next track (**Next track**; a **—** means it refused a queued track) and the **Quality kept**, with the best lossless format marked. It takes about a minute and asks before interrupting a busy player. **Copy results** copies the table as text. | To choose a profile's output format on facts, and to check that a player does gapless playback. |
+| **Encoders** | The encoder programs MusicBee uses to convert a track: the format, the program, its **Version**, the **Current** version its project publishes (bold red when yours is older), a download link and whether it is a 32- or 64-bit build. **Test Encoders** runs each one; **Encoders folder** opens MusicBee's `Codec` folder. The tab only reads: it never downloads or replaces an encoder. | Before suspecting a device when a format plays silence. |
+
+### Backup and restore
+
+**Backup** (beside Save and Close) writes `UPnPSettings.ini` and `UPnPView.ini` — the roles, device profiles, path templates and the exposed tree — to one zip file. **Restore** asks for such a file, checks that it is a backup of these settings, and asks you to confirm. It keeps the settings you had beside the new ones with `.before-restore` added to their names, and MusicBee has to be restarted to use the restored ones.
 
 ---
 
@@ -321,7 +332,7 @@ Defaults are sensible (new filters group by album artist; playlists and the Inbo
 
 ## MusicBee's encoders
 
-Every transcoded format except PCM/WAV is produced by an encoder program from MusicBee's `Codec` folder — the same programs MusicBee's own File Converter uses. The plugin doesn't ship or choose them; if a format fails in MusicBee, it fails here too. **Debug → Test Encoders** runs each one and reports what happened.
+Every transcoded format except PCM/WAV is produced by an encoder program from MusicBee's `Codec` folder — the same programs MusicBee's own File Converter uses. The plugin doesn't ship or choose them; if a format fails in MusicBee, it fails here too. **Debug → Encoders → Test Encoders** runs each one and reports what happened; the same tab lists their versions.
 
 ### Most of the bundled encoders are out of date
 
