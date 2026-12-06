@@ -418,6 +418,7 @@ The assembly is deliberately named `mb_UPnP_yaiol.dll` and announces itself as *
 
 - Original plugin by **Steven Mayall**. This fork rewrote the library browsing and the settings dialog and added the renderer, but the UPnP, HTTP and SSDP core it all stands on is still largely his code.
 - The UPnP 2025 fork by **BoringName** for ideas and bug catalogs.
+- [daibaron](https://getmusicbee.com/forum/index.php?action=profile;u=23441) for his ideas.
 
 <div align="center">
   <sub>MusicBee UPnP Plugin is part of <a href="https://apps.yaiol.com">yaiol Applications</a>.</sub>
