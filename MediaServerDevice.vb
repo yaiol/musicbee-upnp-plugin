@@ -33,6 +33,8 @@ Partial Public Class Plugin
             server.HttpServer.AddRoute("GET", "/Web/Images/htmllogo48.png", New HttpRouteDelegate(AddressOf GetWebPng))
             server.HttpServer.AddRoute("HEAD", "/Web/Images/htmllogo64.png", New HttpRouteDelegate(AddressOf GetWebPng))
             server.HttpServer.AddRoute("GET", "/Web/Images/htmllogo64.png", New HttpRouteDelegate(AddressOf GetWebPng))
+            server.HttpServer.AddRoute("HEAD", TestTone.Route, New HttpRouteDelegate(AddressOf TestTone.Serve))
+            server.HttpServer.AddRoute("GET", TestTone.Route, New HttpRouteDelegate(AddressOf TestTone.Serve))
         End Sub
 
         Public Sub Dispose()
@@ -110,17 +112,11 @@ Partial Public Class Plugin
                 LogInformation("GetFile", "Not found=" & request.Url)
                 Throw New HttpException(404, "File not found")
             End If
+            ' A player we are playing to fetches too, but it did not come to us.
+            If Not musicBeePlayToMode Then ClientHistory.Record(request)
             Dim counter As Integer = Interlocked.Increment(requestCounter)
             If Settings.LogDebugInfo Then
-                Dim localAddress As String = "unknown address"
-                Dim remoteAddress As String = "unknown address"
-                If TypeOf request.Socket.Client.LocalEndPoint Is IPEndPoint Then
-                    localAddress = DirectCast(request.Socket.Client.LocalEndPoint, IPEndPoint).Address.ToString()
-                End If
-                If TypeOf request.Socket.Client.RemoteEndPoint Is IPEndPoint Then
-                    remoteAddress = DirectCast(request.Socket.Client.RemoteEndPoint, IPEndPoint).Address.ToString()
-                End If
-                LogInformation("GetFile[" & counter & "] " & localAddress, request.Method & " " & url & " to " & remoteAddress)
+                LogInformation("GetFile[" & counter & "]", request.Method & " " & url)
                 ' Same request dump as the encoded path, so the two can be compared directly: what a
                 ' client asks for when it is happy (native) against what it asks for when it falls
                 ' back to a generic decoder (transcoded), at the same position in a queue.
@@ -163,6 +159,7 @@ Partial Public Class Plugin
                 response.AddHeader(HttpHeader.AcceptRanges, "bytes")
                 response.AddHeader("transferMode.dlna.org", "Streaming")
                 response.AddHeader("contentFeatures.dlna.org", directory.GetFileFeature(url, (duration.Ticks <= 0)))
+                ServedFormats.Record(request, "")
                 response.SendHeaders()
                 If request.Method = "GET" Then
                     'Dim data(65535) As Byte
@@ -238,6 +235,7 @@ Partial Public Class Plugin
                 End If
             End If
             Dim musicBeePlayToMode As Boolean = (streamHandle <> 0)
+            If Not musicBeePlayToMode AndAlso id <> "continuousstream" Then ClientHistory.Record(request)
             If streamHandle <> 0 AndAlso String.Compare(request.Method, "GET", StringComparison.OrdinalIgnoreCase) = 0 Then
                 SyncLock usedStreamHandle
                     If Not usedStreamHandle.Add(streamHandle) Then
@@ -342,6 +340,8 @@ Partial Public Class Plugin
                     channelCount = 2
                 End If
                 bitDepth = If(Not isPcmData OrElse isContinuousStream, 16, streamingProfile.TranscodeBitDepth)
+                ' A bit depth only describes uncompressed audio.
+                ServedFormats.Record(request, EncoderCheck.CodecName(encoder.Codec) & If(isPcmData, " " & bitDepth & "-bit", "") & " " & SampleRateText(sampleRate))
                 Dim sourceStreamHande As Integer = streamHandle
                 Dim streamStartPosition As Long = Bass.GetStreamPosition(sourceStreamHande)
                 streamHandle = encoder.GetEncodeStreamHandle(sourceStreamHande, sampleRate, channelCount, bitDepth, (musicBeePlayToMode AndAlso Not isContinuousStream))
@@ -526,15 +526,7 @@ Partial Public Class Plugin
                 End If
                 response.AddHeader(HttpHeader.ContentType, targetMime)
                 If Settings.LogDebugInfo Then
-                    Dim localAddress As String = "unknown address"
-                    Dim remoteAddress As String = "unknown address"
-                    If TypeOf request.Socket.Client.LocalEndPoint Is IPEndPoint Then
-                        localAddress = DirectCast(request.Socket.Client.LocalEndPoint, IPEndPoint).Address.ToString()
-                    End If
-                    If TypeOf request.Socket.Client.RemoteEndPoint Is IPEndPoint Then
-                        remoteAddress = DirectCast(request.Socket.Client.RemoteEndPoint, IPEndPoint).Address.ToString()
-                    End If
-                    LogInformation(logId & " " & localAddress, request.Method & " " & url & " to " & remoteAddress & "; mime=" & targetMime & ",rate=" & sampleRate & ",channels=" & channelCount)
+                    LogInformation(logId, request.Method & " " & url & "; mime=" & targetMime & ",rate=" & sampleRate & ",channels=" & channelCount)
                 End If
                 response.SendHeaders()
                 If String.Compare(request.Method, "GET", StringComparison.OrdinalIgnoreCase) = 0 Then

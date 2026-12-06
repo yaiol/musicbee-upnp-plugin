@@ -55,6 +55,7 @@
       <EmbedInteropTypes>True</EmbedInteropTypes>
     </Reference>
     <Reference Include="System" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
@@ -73,9 +74,13 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Bass.vb" />
+    <Compile Include="ClientHistory.vb" />
     <Compile Include="ConnectionManagerService.vb" />
     <Compile Include="ContentDirectoryService.vb" />
     <Compile Include="Encoder.vb" />
+    <Compile Include="DeviceTest.vb" />
+    <Compile Include="FormatTest.vb" />
+    <Compile Include="Diagnostics.vb" />
     <Compile Include="EncoderCheck.vb" />
     <Compile Include="EncoderVersions.vb" />
     <Compile Include="EncodedCache.vb" />
@@ -85,6 +90,10 @@
     <Compile Include="HttpServer.vb" />
     <Compile Include="ItemManager.vb" />
     <Compile Include="Localisation.vb" />
+    <Compile Include="LogFile.vb" />
+    <Compile Include="PlaybackStatus.vb" />
+    <Compile Include="CtrlKeys.vb" />
+    <Compile Include="SkinTheme.vb" />
     <Compile Include="UpdateCheck.vb" />
     <Compile Include="MediaReceiverRegistrarService.vb" />
     <Compile Include="ControlPointManager.vb" />

@@ -13,6 +13,9 @@ Partial Friend NotInheritable Class SettingsDialog
     Private Sub InitializeComponent()
         Me.tbcMain = New System.Windows.Forms.TabControl()
         Me.tabGeneral = New System.Windows.Forms.TabPage()
+        Me.chkRendererNoScrobble = New System.Windows.Forms.CheckBox()
+        Me.chkLibOptSubmitPlayStats = New System.Windows.Forms.CheckBox()
+        Me.chkLibOptNoScrobble = New System.Windows.Forms.CheckBox()
         Me.lblRendererName = New System.Windows.Forms.Label()
         Me.txtRendererName = New System.Windows.Forms.TextBox()
         Me.lblRendererOutput = New System.Windows.Forms.Label()
@@ -29,12 +32,9 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.txtSrvPort = New System.Windows.Forms.TextBox()
         Me.lblSrvMaxConnections = New System.Windows.Forms.Label()
         Me.numSrvMaxConnections = New System.Windows.Forms.NumericUpDown()
-        Me.tabStats = New System.Windows.Forms.TabPage()
-        Me.lblStatServer = New System.Windows.Forms.Label()
-        Me.chkLibOptSubmitPlayStats = New System.Windows.Forms.CheckBox()
-        Me.chkLibOptNoScrobble = New System.Windows.Forms.CheckBox()
-        Me.lblStatRenderer = New System.Windows.Forms.Label()
-        Me.chkRendererNoScrobble = New System.Windows.Forms.CheckBox()
+        Me.lblGenTheme = New System.Windows.Forms.Label()
+        Me.cboGenTheme = New System.Windows.Forms.ComboBox()
+        Me.lblGenThemeHint = New System.Windows.Forms.Label()
         Me.tabPlayback = New System.Windows.Forms.TabPage()
         Me.chkPbkContinuousStream = New System.Windows.Forms.CheckBox()
         Me.lblPbkContinuousStream = New System.Windows.Forms.Label()
@@ -42,9 +42,10 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkPbkForceNativeStreamForRadio = New System.Windows.Forms.CheckBox()
         Me.tabProfiles = New System.Windows.Forms.TabPage()
         Me.lblDevStreamingProfiles = New System.Windows.Forms.Label()
-        Me.lstDevStreamingProfiles = New System.Windows.Forms.ListBox()
+        Me.tvwDevProfiles = New System.Windows.Forms.TreeView()
         Me.btnDevAddProfile = New System.Windows.Forms.Button()
         Me.btnDevRemoveProfile = New System.Windows.Forms.Button()
+        Me.btnDevDuplicateProfile = New System.Windows.Forms.Button()
         Me.tbcProfiles = New System.Windows.Forms.TabControl()
         Me.tabDevice = New System.Windows.Forms.TabPage()
         Me.lblDevProfileName = New System.Windows.Forms.Label()
@@ -63,6 +64,10 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkDevStereoOnly = New System.Windows.Forms.CheckBox()
         Me.lblDevMaxBitDepth = New System.Windows.Forms.Label()
         Me.cboDevMaxBitDepth = New System.Windows.Forms.ComboBox()
+        Me.lblDevCategory = New System.Windows.Forms.Label()
+        Me.cboDevCategory = New System.Windows.Forms.ComboBox()
+        Me.lblDevSubCategory = New System.Windows.Forms.Label()
+        Me.cboDevSubCategory = New System.Windows.Forms.ComboBox()
         Me.tabTranscoding = New System.Windows.Forms.TabPage()
         Me.lblDevTranscoding = New System.Windows.Forms.Label()
         Me.lblDevTranscodeFormat = New System.Windows.Forms.Label()
@@ -81,6 +86,10 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkDevForceLittleEndianPcm = New System.Windows.Forms.CheckBox()
         Me.lblDevContentLength = New System.Windows.Forms.Label()
         Me.cboDevContentLength = New System.Windows.Forms.ComboBox()
+        Me.chkDevForceMp3Mime = New System.Windows.Forms.CheckBox()
+        Me.lblDevAppliesTo = New System.Windows.Forms.Label()
+        Me.tabLibrary = New System.Windows.Forms.TabPage()
+        Me.tbcLibrary = New System.Windows.Forms.TabControl()
         Me.tabLibraryGeneral = New System.Windows.Forms.TabPage()
         Me.lblLibOptFilterPrefix = New System.Windows.Forms.Label()
         Me.txtLibOptFilterPrefix = New System.Windows.Forms.TextBox()
@@ -95,9 +104,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lblLibOptRandomSource = New System.Windows.Forms.Label()
         Me.cboLibOptRandomSource = New System.Windows.Forms.ComboBox()
         Me.tabLibraryPaths = New System.Windows.Forms.TabPage()
-        Me.btnLibViwApply = New System.Windows.Forms.Button()
-        Me.chkLibViwVisible = New System.Windows.Forms.CheckBox()
-        Me.chkLibViwTopLevel = New System.Windows.Forms.CheckBox()
         Me.tbcLibraryPaths = New System.Windows.Forms.TabControl()
         Me.tabUPnPPaths = New System.Windows.Forms.TabPage()
         Me.lblLibPthName = New System.Windows.Forms.Label()
@@ -108,6 +114,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthRemove = New System.Windows.Forms.Button()
         Me.btnLibPthUp = New System.Windows.Forms.Button()
         Me.btnLibPthDown = New System.Windows.Forms.Button()
+        Me.btnLibPthDuplicate = New System.Windows.Forms.Button()
         Me.lblLibPthHierarchy = New System.Windows.Forms.Label()
         Me.fpcLibPthField1 = New MusicBeePlugin.Plugin.FieldPickerCombo()
         Me.fpcLibPthField2 = New MusicBeePlugin.Plugin.FieldPickerCombo()
@@ -128,7 +135,10 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.radLibPthLeafT = New System.Windows.Forms.RadioButton()
         Me.chkLibPthIncludeAllTracks = New System.Windows.Forms.CheckBox()
         Me.tabUPnPView = New System.Windows.Forms.TabPage()
+        Me.btnLibViwApply = New System.Windows.Forms.Button()
         Me.btnLibViwExpandAll = New System.Windows.Forms.Button()
+        Me.chkLibViwTopLevel = New System.Windows.Forms.CheckBox()
+        Me.chkLibViwVisible = New System.Windows.Forms.CheckBox()
         Me.btnLibViwCollapseAll = New System.Windows.Forms.Button()
         Me.btnLibViwFilter = New System.Windows.Forms.CheckBox()
         Me.trvLibViwEndpoints = New System.Windows.Forms.TreeView()
@@ -136,32 +146,80 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthTemplateDelete = New System.Windows.Forms.Button()
         Me.btnLibPthTemplateUp = New System.Windows.Forms.Button()
         Me.btnLibPthTemplateDown = New System.Windows.Forms.Button()
+        Me.btnLibPthTemplateDuplicate = New System.Windows.Forms.Button()
         Me.lstLibPthTemplate = New System.Windows.Forms.ListBox()
         Me.lblLibPthTemplate = New System.Windows.Forms.Label()
-        Me.tabEncoders = New System.Windows.Forms.TabPage()
-        Me.lblEncIntro = New System.Windows.Forms.Label()
-        Me.btnEncOpenFolder = New System.Windows.Forms.Button()
-        Me.lvwEncVersions = New System.Windows.Forms.ListView()
-        Me.colEncFormat = New System.Windows.Forms.ColumnHeader()
-        Me.colEncProgram = New System.Windows.Forms.ColumnHeader()
-        Me.colEncVersion = New System.Windows.Forms.ColumnHeader()
-        Me.colEncCurrent = New System.Windows.Forms.ColumnHeader()
-        Me.colEncDownload = New System.Windows.Forms.ColumnHeader()
-        Me.colEncBuild = New System.Windows.Forms.ColumnHeader()
         Me.tabDebug = New System.Windows.Forms.TabPage()
-        Me.btnDbgTestEncoders = New System.Windows.Forms.Button()
-        Me.chkDbgInfo = New System.Windows.Forms.CheckBox()
-        Me.chkDbgClearLogOnStartup = New System.Windows.Forms.CheckBox()
-        Me.btnDbgView = New System.Windows.Forms.Button()
-        Me.btnDbgClearLog = New System.Windows.Forms.Button()
-        Me.btnDbgReadLastQuery = New System.Windows.Forms.Button()
-        Me.txtDbgXmlInput = New System.Windows.Forms.TextBox()
-        Me.btnDbgXmlRun = New System.Windows.Forms.Button()
-        Me.lblDbgXmlStatus = New System.Windows.Forms.Label()
-        Me.txtDbgXmlResults = New System.Windows.Forms.TextBox()
-        Me.btnDbgXmlFetchTags = New System.Windows.Forms.Button()
-        Me.txtDbgXmlTagsResult = New System.Windows.Forms.TextBox()
+        Me.tbcDebug = New System.Windows.Forms.TabControl()
+        Me.tabDbgLog = New System.Windows.Forms.TabPage()
+        Me.rdoDbgLogAll = New System.Windows.Forms.RadioButton()
+        Me.rdoDbgLogQueries = New System.Windows.Forms.RadioButton()
+        Me.rdoDbgLogErrors = New System.Windows.Forms.RadioButton()
+        Me.lblDbgLogFilter = New System.Windows.Forms.Label()
+        Me.txtDbgLogFilter = New System.Windows.Forms.TextBox()
+        Me.lvwDbgLog = New System.Windows.Forms.ListView()
+        Me.colDbgTime = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgLevel = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEvent = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgRequest = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevice = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgMessage = New System.Windows.Forms.ColumnHeader()
+        Me.chkDbgLogInfo = New System.Windows.Forms.CheckBox()
+        Me.chkDbgLogClearOnStartup = New System.Windows.Forms.CheckBox()
+        Me.btnDbgLogView = New System.Windows.Forms.Button()
+        Me.btnDbgLogClear = New System.Windows.Forms.Button()
+        Me.btnDbgLogSave = New System.Windows.Forms.Button()
+        Me.tabDbgQry = New System.Windows.Forms.TabPage()
+        Me.btnDbgQryReadLast = New System.Windows.Forms.Button()
+        Me.txtDbgQryInput = New System.Windows.Forms.TextBox()
+        Me.btnDbgQryRun = New System.Windows.Forms.Button()
+        Me.lblDbgQryStatus = New System.Windows.Forms.Label()
+        Me.txtDbgQryResults = New System.Windows.Forms.TextBox()
+        Me.txtDbgQryTagsResult = New System.Windows.Forms.TextBox()
+        Me.tabDbgDev = New System.Windows.Forms.TabPage()
+        Me.btnDbgDevScan = New System.Windows.Forms.Button()
+        Me.btnDbgDevCreateProfile = New System.Windows.Forms.Button()
+        Me.btnDbgDevForget = New System.Windows.Forms.Button()
+        Me.btnDbgDevTest = New System.Windows.Forms.Button()
+        Me.lblDbgDevTestResult = New System.Windows.Forms.Label()
+        Me.lvwDbgDev = New System.Windows.Forms.ListView()
+        Me.colDbgDevDevice = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevType = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevModel = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevAddress = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevProfile = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevStatus = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevStream = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgDevNext = New System.Windows.Forms.ColumnHeader()
+        Me.lblDbgDevHint = New System.Windows.Forms.Label()
+        Me.tabDbgFmt = New System.Windows.Forms.TabPage()
+        Me.lblDbgFmtIntro = New System.Windows.Forms.Label()
+        Me.lblDbgFmtDevice = New System.Windows.Forms.Label()
+        Me.cboDbgFmtDevice = New System.Windows.Forms.ComboBox()
+        Me.btnDbgFmtTest = New System.Windows.Forms.Button()
+        Me.btnDbgFmtCopy = New System.Windows.Forms.Button()
+        Me.lvwDbgFmt = New System.Windows.Forms.ListView()
+        Me.colDbgFmtFormat = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgFmtPlayed = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgFmtDelay = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgFmtNext = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgFmtQuality = New System.Windows.Forms.ColumnHeader()
+        Me.tabDbgEnc = New System.Windows.Forms.TabPage()
+        Me.lblDbgEncIntro = New System.Windows.Forms.Label()
+        Me.lblDbgEncTestResult = New System.Windows.Forms.Label()
+        Me.btnDbgEncOpenFolder = New System.Windows.Forms.Button()
+        Me.btnDbgEncTest = New System.Windows.Forms.Button()
+        Me.lvwDbgEnc = New System.Windows.Forms.ListView()
+        Me.colDbgEncFormat = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncProgram = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncVersion = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncCurrent = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncDownload = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncBuild = New System.Windows.Forms.ColumnHeader()
+        Me.colDbgEncTest = New System.Windows.Forms.ColumnHeader()
         Me.btnSave = New System.Windows.Forms.Button()
+        Me.btnBackup = New System.Windows.Forms.Button()
+        Me.btnRestore = New System.Windows.Forms.Button()
         Me.btnClose = New System.Windows.Forms.Button()
         Me.btnHelp = New System.Windows.Forms.Button()
         Me.btnGithub = New System.Windows.Forms.Button()
@@ -173,41 +231,47 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tbcMain.SuspendLayout()
         Me.tabGeneral.SuspendLayout()
         CType(Me.numSrvMaxConnections, System.ComponentModel.ISupportInitialize).BeginInit()
-        Me.tabStats.SuspendLayout()
         Me.tabPlayback.SuspendLayout()
         Me.tabProfiles.SuspendLayout()
         Me.tbcProfiles.SuspendLayout()
         Me.tabDevice.SuspendLayout()
         Me.tabTranscoding.SuspendLayout()
         Me.tabAdvanced.SuspendLayout()
+        Me.tabLibrary.SuspendLayout()
+        Me.tbcLibrary.SuspendLayout()
         Me.tabLibraryGeneral.SuspendLayout()
         Me.tabLibraryPaths.SuspendLayout()
         Me.tbcLibraryPaths.SuspendLayout()
         Me.tabUPnPPaths.SuspendLayout()
         Me.tabUPnPView.SuspendLayout()
-        Me.tabEncoders.SuspendLayout()
         Me.tabDebug.SuspendLayout()
+        Me.tbcDebug.SuspendLayout()
+        Me.tabDbgLog.SuspendLayout()
+        Me.tabDbgQry.SuspendLayout()
+        Me.tabDbgDev.SuspendLayout()
+        Me.tabDbgFmt.SuspendLayout()
+        Me.tabDbgEnc.SuspendLayout()
         Me.SuspendLayout()
         '
         'tbcMain
         '
         Me.tbcMain.Controls.Add(Me.tabGeneral)
-        Me.tbcMain.Controls.Add(Me.tabStats)
         Me.tbcMain.Controls.Add(Me.tabPlayback)
         Me.tbcMain.Controls.Add(Me.tabProfiles)
-        Me.tbcMain.Controls.Add(Me.tabLibraryGeneral)
-        Me.tbcMain.Controls.Add(Me.tabLibraryPaths)
-        Me.tbcMain.Controls.Add(Me.tabEncoders)
+        Me.tbcMain.Controls.Add(Me.tabLibrary)
         Me.tbcMain.Controls.Add(Me.tabDebug)
         Me.tbcMain.Location = New System.Drawing.Point(13, 11)
         Me.tbcMain.Margin = New System.Windows.Forms.Padding(4)
         Me.tbcMain.Name = "tbcMain"
         Me.tbcMain.SelectedIndex = 0
-        Me.tbcMain.Size = New System.Drawing.Size(1033, 503)
+        Me.tbcMain.Size = New System.Drawing.Size(1203, 629)
         Me.tbcMain.TabIndex = 0
         '
         'tabGeneral
         '
+        Me.tabGeneral.Controls.Add(Me.chkRendererNoScrobble)
+        Me.tabGeneral.Controls.Add(Me.chkLibOptSubmitPlayStats)
+        Me.tabGeneral.Controls.Add(Me.chkLibOptNoScrobble)
         Me.tabGeneral.Controls.Add(Me.lblRendererName)
         Me.tabGeneral.Controls.Add(Me.txtRendererName)
         Me.tabGeneral.Controls.Add(Me.lblRendererOutput)
@@ -224,28 +288,62 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabGeneral.Controls.Add(Me.txtSrvPort)
         Me.tabGeneral.Controls.Add(Me.lblSrvMaxConnections)
         Me.tabGeneral.Controls.Add(Me.numSrvMaxConnections)
+        Me.tabGeneral.Controls.Add(Me.lblGenTheme)
+        Me.tabGeneral.Controls.Add(Me.cboGenTheme)
+        Me.tabGeneral.Controls.Add(Me.lblGenThemeHint)
         Me.tabGeneral.Location = New System.Drawing.Point(4, 25)
         Me.tabGeneral.Margin = New System.Windows.Forms.Padding(4)
         Me.tabGeneral.Name = "tabGeneral"
         Me.tabGeneral.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabGeneral.Size = New System.Drawing.Size(1025, 474)
+        Me.tabGeneral.Size = New System.Drawing.Size(1195, 600)
         Me.tabGeneral.TabIndex = 0
         Me.tabGeneral.Text = "General"
         Me.tabGeneral.UseVisualStyleBackColor = True
         '
+        'chkRendererNoScrobble
+        '
+        Me.chkRendererNoScrobble.Location = New System.Drawing.Point(40, 376)
+        Me.chkRendererNoScrobble.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkRendererNoScrobble.Name = "chkRendererNoScrobble"
+        Me.chkRendererNoScrobble.Size = New System.Drawing.Size(977, 24)
+        Me.chkRendererNoScrobble.TabIndex = 305
+        Me.chkRendererNoScrobble.Text = "Do not scrobble these tracks"
+        '
+        'chkLibOptSubmitPlayStats
+        '
+        Me.chkLibOptSubmitPlayStats.Enabled = False
+        Me.chkLibOptSubmitPlayStats.Location = New System.Drawing.Point(40, 216)
+        Me.chkLibOptSubmitPlayStats.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibOptSubmitPlayStats.Name = "chkLibOptSubmitPlayStats"
+        Me.chkLibOptSubmitPlayStats.Size = New System.Drawing.Size(977, 24)
+        Me.chkLibOptSubmitPlayStats.TabIndex = 303
+        Me.chkLibOptSubmitPlayStats.Text = "Update play statistics in MusicBee"
+        Me.chkLibOptSubmitPlayStats.UseVisualStyleBackColor = True
+        '
+        'chkLibOptNoScrobble
+        '
+        Me.chkLibOptNoScrobble.Enabled = False
+        Me.chkLibOptNoScrobble.Location = New System.Drawing.Point(40, 248)
+        Me.chkLibOptNoScrobble.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibOptNoScrobble.Name = "chkLibOptNoScrobble"
+        Me.chkLibOptNoScrobble.Size = New System.Drawing.Size(977, 24)
+        Me.chkLibOptNoScrobble.TabIndex = 304
+        Me.chkLibOptNoScrobble.Text = "Do not scrobble these plays"
+        Me.chkLibOptNoScrobble.UseVisualStyleBackColor = True
+        '
         'lblRendererName
         '
-        Me.lblRendererName.AutoSize = True
-        Me.lblRendererName.Location = New System.Drawing.Point(39, 200)
+        Me.lblRendererName.Location = New System.Drawing.Point(40, 312)
         Me.lblRendererName.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblRendererName.Name = "lblRendererName"
-        Me.lblRendererName.Size = New System.Drawing.Size(111, 17)
+        Me.lblRendererName.Size = New System.Drawing.Size(224, 24)
         Me.lblRendererName.TabIndex = 15
         Me.lblRendererName.Text = "Renderer name:"
+        Me.lblRendererName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtRendererName
         '
-        Me.txtRendererName.Location = New System.Drawing.Point(269, 197)
+        Me.txtRendererName.Location = New System.Drawing.Point(272, 312)
         Me.txtRendererName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtRendererName.Name = "txtRendererName"
         Me.txtRendererName.Size = New System.Drawing.Size(368, 22)
@@ -253,20 +351,20 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblRendererOutput
         '
-        Me.lblRendererOutput.AutoSize = True
-        Me.lblRendererOutput.Location = New System.Drawing.Point(39, 227)
+        Me.lblRendererOutput.Location = New System.Drawing.Point(40, 344)
         Me.lblRendererOutput.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblRendererOutput.Name = "lblRendererOutput"
-        Me.lblRendererOutput.Size = New System.Drawing.Size(205, 17)
+        Me.lblRendererOutput.Size = New System.Drawing.Size(224, 24)
         Me.lblRendererOutput.TabIndex = 17
         Me.lblRendererOutput.Text = "Play tracks from other apps on:"
+        Me.lblRendererOutput.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboRendererOutput
         '
         Me.cboRendererOutput.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboRendererOutput.DropDownWidth = 360
         Me.cboRendererOutput.FormattingEnabled = True
-        Me.cboRendererOutput.Location = New System.Drawing.Point(269, 224)
+        Me.cboRendererOutput.Location = New System.Drawing.Point(272, 344)
         Me.cboRendererOutput.Margin = New System.Windows.Forms.Padding(4)
         Me.cboRendererOutput.Name = "cboRendererOutput"
         Me.cboRendererOutput.Size = New System.Drawing.Size(200, 24)
@@ -274,57 +372,54 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'chkSrvEnableBrowse
         '
-        Me.chkSrvEnableBrowse.AutoSize = True
-        Me.chkSrvEnableBrowse.Location = New System.Drawing.Point(18, 117)
+        Me.chkSrvEnableBrowse.Location = New System.Drawing.Point(16, 152)
         Me.chkSrvEnableBrowse.Margin = New System.Windows.Forms.Padding(4)
         Me.chkSrvEnableBrowse.Name = "chkSrvEnableBrowse"
-        Me.chkSrvEnableBrowse.Size = New System.Drawing.Size(543, 21)
+        Me.chkSrvEnableBrowse.Size = New System.Drawing.Size(1000, 24)
         Me.chkSrvEnableBrowse.TabIndex = 14
         Me.chkSrvEnableBrowse.Text = "UPnP Server: Enable UPnP devices to browse and play from the MusicBee library"
         '
         'chkEnableMediaRenderer
         '
-        Me.chkEnableMediaRenderer.AutoSize = True
-        Me.chkEnableMediaRenderer.Location = New System.Drawing.Point(18, 172)
+        Me.chkEnableMediaRenderer.Location = New System.Drawing.Point(16, 280)
         Me.chkEnableMediaRenderer.Margin = New System.Windows.Forms.Padding(4)
         Me.chkEnableMediaRenderer.Name = "chkEnableMediaRenderer"
-        Me.chkEnableMediaRenderer.Size = New System.Drawing.Size(385, 21)
+        Me.chkEnableMediaRenderer.Size = New System.Drawing.Size(1000, 24)
         Me.chkEnableMediaRenderer.TabIndex = 13
         Me.chkEnableMediaRenderer.Text = "UPnP Renderer : Enable other apps to play to MusicBee"
         '
         'chkEnableController
         '
-        Me.chkEnableController.AutoSize = True
-        Me.chkEnableController.Location = New System.Drawing.Point(18, 259)
+        Me.chkEnableController.Location = New System.Drawing.Point(16, 408)
         Me.chkEnableController.Margin = New System.Windows.Forms.Padding(4)
         Me.chkEnableController.Name = "chkEnableController"
-        Me.chkEnableController.Size = New System.Drawing.Size(568, 21)
+        Me.chkEnableController.Size = New System.Drawing.Size(1000, 24)
         Me.chkEnableController.TabIndex = 12
         Me.chkEnableController.Text = "UPnP Control Point : Add network UPnP/DLNA renderers as MusicBee output devices"
         '
         'lblSrvSettings
         '
-        Me.lblSrvSettings.AutoSize = True
-        Me.lblSrvSettings.Location = New System.Drawing.Point(18, 15)
+        Me.lblSrvSettings.Location = New System.Drawing.Point(16, 48)
         Me.lblSrvSettings.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvSettings.Name = "lblSrvSettings"
-        Me.lblSrvSettings.Size = New System.Drawing.Size(219, 17)
+        Me.lblSrvSettings.Size = New System.Drawing.Size(304, 24)
         Me.lblSrvSettings.TabIndex = 2
         Me.lblSrvSettings.Text = "Network settings (all UPnP roles):"
+        Me.lblSrvSettings.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblSrvName
         '
-        Me.lblSrvName.AutoSize = True
-        Me.lblSrvName.Location = New System.Drawing.Point(39, 142)
+        Me.lblSrvName.Location = New System.Drawing.Point(40, 184)
         Me.lblSrvName.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvName.Name = "lblSrvName"
-        Me.lblSrvName.Size = New System.Drawing.Size(93, 17)
+        Me.lblSrvName.Size = New System.Drawing.Size(224, 24)
         Me.lblSrvName.TabIndex = 3
         Me.lblSrvName.Text = "Server name:"
+        Me.lblSrvName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtSrvName
         '
-        Me.txtSrvName.Location = New System.Drawing.Point(269, 142)
+        Me.txtSrvName.Location = New System.Drawing.Point(272, 184)
         Me.txtSrvName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtSrvName.Name = "txtSrvName"
         Me.txtSrvName.Size = New System.Drawing.Size(368, 22)
@@ -332,19 +427,19 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblSrvIpAddress
         '
-        Me.lblSrvIpAddress.AutoSize = True
-        Me.lblSrvIpAddress.Location = New System.Drawing.Point(18, 47)
+        Me.lblSrvIpAddress.Location = New System.Drawing.Point(16, 80)
         Me.lblSrvIpAddress.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvIpAddress.Name = "lblSrvIpAddress"
-        Me.lblSrvIpAddress.Size = New System.Drawing.Size(79, 17)
+        Me.lblSrvIpAddress.Size = New System.Drawing.Size(248, 24)
         Me.lblSrvIpAddress.TabIndex = 5
         Me.lblSrvIpAddress.Text = "IP address:"
+        Me.lblSrvIpAddress.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboSrvIpAddress
         '
         Me.cboSrvIpAddress.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboSrvIpAddress.FormattingEnabled = True
-        Me.cboSrvIpAddress.Location = New System.Drawing.Point(269, 40)
+        Me.cboSrvIpAddress.Location = New System.Drawing.Point(272, 80)
         Me.cboSrvIpAddress.Margin = New System.Windows.Forms.Padding(4)
         Me.cboSrvIpAddress.Name = "cboSrvIpAddress"
         Me.cboSrvIpAddress.Size = New System.Drawing.Size(241, 24)
@@ -352,17 +447,17 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblSrvPort
         '
-        Me.lblSrvPort.AutoSize = True
-        Me.lblSrvPort.Location = New System.Drawing.Point(524, 47)
+        Me.lblSrvPort.Location = New System.Drawing.Point(520, 80)
         Me.lblSrvPort.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvPort.Name = "lblSrvPort"
-        Me.lblSrvPort.Size = New System.Drawing.Size(37, 17)
+        Me.lblSrvPort.Size = New System.Drawing.Size(48, 24)
         Me.lblSrvPort.TabIndex = 7
         Me.lblSrvPort.Text = "port:"
+        Me.lblSrvPort.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtSrvPort
         '
-        Me.txtSrvPort.Location = New System.Drawing.Point(569, 44)
+        Me.txtSrvPort.Location = New System.Drawing.Point(568, 80)
         Me.txtSrvPort.Margin = New System.Windows.Forms.Padding(4)
         Me.txtSrvPort.MaxLength = 6
         Me.txtSrvPort.Name = "txtSrvPort"
@@ -371,17 +466,17 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblSrvMaxConnections
         '
-        Me.lblSrvMaxConnections.AutoSize = True
-        Me.lblSrvMaxConnections.Location = New System.Drawing.Point(18, 78)
+        Me.lblSrvMaxConnections.Location = New System.Drawing.Point(16, 112)
         Me.lblSrvMaxConnections.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblSrvMaxConnections.Name = "lblSrvMaxConnections"
-        Me.lblSrvMaxConnections.Size = New System.Drawing.Size(117, 17)
+        Me.lblSrvMaxConnections.Size = New System.Drawing.Size(248, 24)
         Me.lblSrvMaxConnections.TabIndex = 9
         Me.lblSrvMaxConnections.Text = "Max connections:"
+        Me.lblSrvMaxConnections.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'numSrvMaxConnections
         '
-        Me.numSrvMaxConnections.Location = New System.Drawing.Point(269, 76)
+        Me.numSrvMaxConnections.Location = New System.Drawing.Point(272, 112)
         Me.numSrvMaxConnections.Margin = New System.Windows.Forms.Padding(4)
         Me.numSrvMaxConnections.Maximum = New Decimal(New Integer() {256, 0, 0, 0})
         Me.numSrvMaxConnections.Minimum = New Decimal(New Integer() {1, 0, 0, 0})
@@ -390,75 +485,29 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.numSrvMaxConnections.TabIndex = 10
         Me.numSrvMaxConnections.Value = New Decimal(New Integer() {16, 0, 0, 0})
         '
-        'tabStats
+        'lblGenTheme
         '
-        Me.tabStats.Controls.Add(Me.lblStatServer)
-        Me.tabStats.Controls.Add(Me.chkLibOptSubmitPlayStats)
-        Me.tabStats.Controls.Add(Me.chkLibOptNoScrobble)
-        Me.tabStats.Controls.Add(Me.lblStatRenderer)
-        Me.tabStats.Controls.Add(Me.chkRendererNoScrobble)
-        Me.tabStats.Location = New System.Drawing.Point(4, 25)
-        Me.tabStats.Margin = New System.Windows.Forms.Padding(4)
-        Me.tabStats.Name = "tabStats"
-        Me.tabStats.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabStats.Size = New System.Drawing.Size(1025, 474)
-        Me.tabStats.TabIndex = 7
-        Me.tabStats.Text = "Statistics"
-        Me.tabStats.UseVisualStyleBackColor = True
+        Me.lblGenTheme.Location = New System.Drawing.Point(16, 16)
+        Me.lblGenTheme.Name = "lblGenTheme"
+        Me.lblGenTheme.Size = New System.Drawing.Size(248, 24)
+        Me.lblGenTheme.TabIndex = 300
+        Me.lblGenTheme.Text = "Theme"
         '
-        'lblStatServer
+        'cboGenTheme
         '
-        Me.lblStatServer.AutoSize = True
-        Me.lblStatServer.Location = New System.Drawing.Point(20, 25)
-        Me.lblStatServer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
-        Me.lblStatServer.Name = "lblStatServer"
-        Me.lblStatServer.Size = New System.Drawing.Size(320, 17)
-        Me.lblStatServer.TabIndex = 0
-        Me.lblStatServer.Text = "UPnP Server: other devices play from your library"
+        Me.cboGenTheme.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboGenTheme.Location = New System.Drawing.Point(272, 13)
+        Me.cboGenTheme.Name = "cboGenTheme"
+        Me.cboGenTheme.Size = New System.Drawing.Size(241, 24)
+        Me.cboGenTheme.TabIndex = 301
         '
-        'chkLibOptSubmitPlayStats
+        'lblGenThemeHint
         '
-        Me.chkLibOptSubmitPlayStats.AutoSize = True
-        Me.chkLibOptSubmitPlayStats.Enabled = False
-        Me.chkLibOptSubmitPlayStats.Location = New System.Drawing.Point(41, 56)
-        Me.chkLibOptSubmitPlayStats.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibOptSubmitPlayStats.Name = "chkLibOptSubmitPlayStats"
-        Me.chkLibOptSubmitPlayStats.Size = New System.Drawing.Size(244, 21)
-        Me.chkLibOptSubmitPlayStats.TabIndex = 1
-        Me.chkLibOptSubmitPlayStats.Text = "Update play statistics in MusicBee"
-        Me.chkLibOptSubmitPlayStats.UseVisualStyleBackColor = True
-        '
-        'chkLibOptNoScrobble
-        '
-        Me.chkLibOptNoScrobble.AutoSize = True
-        Me.chkLibOptNoScrobble.Enabled = False
-        Me.chkLibOptNoScrobble.Location = New System.Drawing.Point(41, 85)
-        Me.chkLibOptNoScrobble.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibOptNoScrobble.Name = "chkLibOptNoScrobble"
-        Me.chkLibOptNoScrobble.Size = New System.Drawing.Size(206, 21)
-        Me.chkLibOptNoScrobble.TabIndex = 2
-        Me.chkLibOptNoScrobble.Text = "Do not scrobble these plays"
-        Me.chkLibOptNoScrobble.UseVisualStyleBackColor = True
-        '
-        'lblStatRenderer
-        '
-        Me.lblStatRenderer.AutoSize = True
-        Me.lblStatRenderer.Location = New System.Drawing.Point(20, 124)
-        Me.lblStatRenderer.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
-        Me.lblStatRenderer.Name = "lblStatRenderer"
-        Me.lblStatRenderer.Size = New System.Drawing.Size(295, 17)
-        Me.lblStatRenderer.TabIndex = 3
-        Me.lblStatRenderer.Text = "UPnP Renderer: other apps play to MusicBee"
-        '
-        'chkRendererNoScrobble
-        '
-        Me.chkRendererNoScrobble.AutoSize = True
-        Me.chkRendererNoScrobble.Location = New System.Drawing.Point(36, 157)
-        Me.chkRendererNoScrobble.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkRendererNoScrobble.Name = "chkRendererNoScrobble"
-        Me.chkRendererNoScrobble.Size = New System.Drawing.Size(211, 21)
-        Me.chkRendererNoScrobble.TabIndex = 4
-        Me.chkRendererNoScrobble.Text = "Do not scrobble these tracks"
+        Me.lblGenThemeHint.Location = New System.Drawing.Point(528, 16)
+        Me.lblGenThemeHint.Name = "lblGenThemeHint"
+        Me.lblGenThemeHint.Size = New System.Drawing.Size(400, 24)
+        Me.lblGenThemeHint.TabIndex = 302
+        Me.lblGenThemeHint.Text = "Restart to apply"
         '
         'tabPlayback
         '
@@ -470,19 +519,18 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabPlayback.Margin = New System.Windows.Forms.Padding(4)
         Me.tabPlayback.Name = "tabPlayback"
         Me.tabPlayback.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabPlayback.Size = New System.Drawing.Size(1025, 474)
+        Me.tabPlayback.Size = New System.Drawing.Size(1195, 600)
         Me.tabPlayback.TabIndex = 1
         Me.tabPlayback.Text = "Playback"
         Me.tabPlayback.UseVisualStyleBackColor = True
         '
         'chkPbkContinuousStream
         '
-        Me.chkPbkContinuousStream.AutoSize = True
         Me.chkPbkContinuousStream.Enabled = False
-        Me.chkPbkContinuousStream.Location = New System.Drawing.Point(17, 17)
+        Me.chkPbkContinuousStream.Location = New System.Drawing.Point(16, 14)
         Me.chkPbkContinuousStream.Margin = New System.Windows.Forms.Padding(4)
         Me.chkPbkContinuousStream.Name = "chkPbkContinuousStream"
-        Me.chkPbkContinuousStream.Size = New System.Drawing.Size(224, 21)
+        Me.chkPbkContinuousStream.Size = New System.Drawing.Size(1001, 24)
         Me.chkPbkContinuousStream.TabIndex = 17
         Me.chkPbkContinuousStream.Text = "Output as a continuous stream"
         Me.chkPbkContinuousStream.UseVisualStyleBackColor = True
@@ -490,7 +538,7 @@ Partial Friend NotInheritable Class SettingsDialog
         'lblPbkContinuousStream
         '
         Me.lblPbkContinuousStream.Enabled = False
-        Me.lblPbkContinuousStream.Location = New System.Drawing.Point(37, 38)
+        Me.lblPbkContinuousStream.Location = New System.Drawing.Point(37, 42)
         Me.lblPbkContinuousStream.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblPbkContinuousStream.Name = "lblPbkContinuousStream"
         Me.lblPbkContinuousStream.Size = New System.Drawing.Size(697, 42)
@@ -500,11 +548,10 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'chkPbkBandwidthIsConstrained
         '
-        Me.chkPbkBandwidthIsConstrained.AutoSize = True
-        Me.chkPbkBandwidthIsConstrained.Location = New System.Drawing.Point(17, 84)
+        Me.chkPbkBandwidthIsConstrained.Location = New System.Drawing.Point(16, 88)
         Me.chkPbkBandwidthIsConstrained.Margin = New System.Windows.Forms.Padding(4)
         Me.chkPbkBandwidthIsConstrained.Name = "chkPbkBandwidthIsConstrained"
-        Me.chkPbkBandwidthIsConstrained.Size = New System.Drawing.Size(674, 21)
+        Me.chkPbkBandwidthIsConstrained.Size = New System.Drawing.Size(1001, 24)
         Me.chkPbkBandwidthIsConstrained.TabIndex = 23
         Me.chkPbkBandwidthIsConstrained.Text = "Network is bandwidth constrained - transcode output to the lossy format set in th" &
     "e device profile above"
@@ -512,11 +559,10 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'chkPbkForceNativeStreamForRadio
         '
-        Me.chkPbkForceNativeStreamForRadio.AutoSize = True
-        Me.chkPbkForceNativeStreamForRadio.Location = New System.Drawing.Point(17, 113)
+        Me.chkPbkForceNativeStreamForRadio.Location = New System.Drawing.Point(16, 120)
         Me.chkPbkForceNativeStreamForRadio.Margin = New System.Windows.Forms.Padding(4)
         Me.chkPbkForceNativeStreamForRadio.Name = "chkPbkForceNativeStreamForRadio"
-        Me.chkPbkForceNativeStreamForRadio.Size = New System.Drawing.Size(417, 21)
+        Me.chkPbkForceNativeStreamForRadio.Size = New System.Drawing.Size(1001, 24)
         Me.chkPbkForceNativeStreamForRadio.TabIndex = 24
         Me.chkPbkForceNativeStreamForRadio.Text = "Force native stream for radio (bypass transcoder for stations)"
         Me.chkPbkForceNativeStreamForRadio.UseVisualStyleBackColor = True
@@ -524,73 +570,81 @@ Partial Friend NotInheritable Class SettingsDialog
         'tabProfiles
         '
         Me.tabProfiles.Controls.Add(Me.lblDevStreamingProfiles)
-        Me.tabProfiles.Controls.Add(Me.lstDevStreamingProfiles)
+        Me.tabProfiles.Controls.Add(Me.tvwDevProfiles)
         Me.tabProfiles.Controls.Add(Me.btnDevAddProfile)
         Me.tabProfiles.Controls.Add(Me.btnDevRemoveProfile)
+        Me.tabProfiles.Controls.Add(Me.btnDevDuplicateProfile)
         Me.tabProfiles.Controls.Add(Me.tbcProfiles)
+        Me.tabProfiles.Controls.Add(Me.lblDevAppliesTo)
         Me.tabProfiles.Location = New System.Drawing.Point(4, 25)
         Me.tabProfiles.Margin = New System.Windows.Forms.Padding(4)
         Me.tabProfiles.Name = "tabProfiles"
         Me.tabProfiles.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabProfiles.Size = New System.Drawing.Size(1025, 474)
+        Me.tabProfiles.Size = New System.Drawing.Size(1195, 600)
         Me.tabProfiles.TabIndex = 3
         Me.tabProfiles.Text = "Device Profiles"
         Me.tabProfiles.UseVisualStyleBackColor = True
         '
         'lblDevStreamingProfiles
         '
-        Me.lblDevStreamingProfiles.AutoSize = True
-        Me.lblDevStreamingProfiles.Location = New System.Drawing.Point(20, 12)
+        Me.lblDevStreamingProfiles.Location = New System.Drawing.Point(16, 12)
         Me.lblDevStreamingProfiles.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevStreamingProfiles.Name = "lblDevStreamingProfiles"
-        Me.lblDevStreamingProfiles.Size = New System.Drawing.Size(144, 17)
+        Me.lblDevStreamingProfiles.Size = New System.Drawing.Size(302, 24)
         Me.lblDevStreamingProfiles.TabIndex = 0
         Me.lblDevStreamingProfiles.Text = "DLNA device profiles:"
+        Me.lblDevStreamingProfiles.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
-        'lstDevStreamingProfiles
+        'tvwDevProfiles
         '
-        Me.lstDevStreamingProfiles.FormattingEnabled = True
-        Me.lstDevStreamingProfiles.IntegralHeight = False
-        Me.lstDevStreamingProfiles.ItemHeight = 16
-        Me.lstDevStreamingProfiles.Location = New System.Drawing.Point(21, 33)
-        Me.lstDevStreamingProfiles.Margin = New System.Windows.Forms.Padding(4)
-        Me.lstDevStreamingProfiles.Name = "lstDevStreamingProfiles"
-        Me.lstDevStreamingProfiles.Size = New System.Drawing.Size(279, 393)
-        Me.lstDevStreamingProfiles.TabIndex = 1
+        Me.tvwDevProfiles.HideSelection = False
+        Me.tvwDevProfiles.Location = New System.Drawing.Point(16, 40)
+        Me.tvwDevProfiles.Margin = New System.Windows.Forms.Padding(4)
+        Me.tvwDevProfiles.Name = "tvwDevProfiles"
+        Me.tvwDevProfiles.Size = New System.Drawing.Size(336, 544)
+        Me.tvwDevProfiles.TabIndex = 1
         '
         'btnDevAddProfile
         '
-        Me.btnDevAddProfile.AutoSize = True
-        Me.btnDevAddProfile.Location = New System.Drawing.Point(21, 433)
+        Me.btnDevAddProfile.Location = New System.Drawing.Point(360, 40)
         Me.btnDevAddProfile.Margin = New System.Windows.Forms.Padding(4)
         Me.btnDevAddProfile.Name = "btnDevAddProfile"
-        Me.btnDevAddProfile.Size = New System.Drawing.Size(100, 28)
+        Me.btnDevAddProfile.Size = New System.Drawing.Size(28, 28)
         Me.btnDevAddProfile.TabIndex = 2
-        Me.btnDevAddProfile.Text = "Add"
+        Me.btnDevAddProfile.Text = "A"
         Me.btnDevAddProfile.UseVisualStyleBackColor = True
         '
         'btnDevRemoveProfile
         '
-        Me.btnDevRemoveProfile.Location = New System.Drawing.Point(129, 433)
+        Me.btnDevRemoveProfile.Location = New System.Drawing.Point(360, 72)
         Me.btnDevRemoveProfile.Margin = New System.Windows.Forms.Padding(4)
         Me.btnDevRemoveProfile.Name = "btnDevRemoveProfile"
-        Me.btnDevRemoveProfile.Size = New System.Drawing.Size(100, 28)
+        Me.btnDevRemoveProfile.Size = New System.Drawing.Size(28, 28)
         Me.btnDevRemoveProfile.TabIndex = 3
-        Me.btnDevRemoveProfile.Text = "Remove"
+        Me.btnDevRemoveProfile.Text = "R"
         Me.btnDevRemoveProfile.UseVisualStyleBackColor = True
+        '
+        'btnDevDuplicateProfile
+        '
+        Me.btnDevDuplicateProfile.Location = New System.Drawing.Point(360, 104)
+        Me.btnDevDuplicateProfile.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDevDuplicateProfile.Name = "btnDevDuplicateProfile"
+        Me.btnDevDuplicateProfile.Size = New System.Drawing.Size(28, 28)
+        Me.btnDevDuplicateProfile.TabIndex = 4
+        Me.btnDevDuplicateProfile.Text = "D"
+        Me.btnDevDuplicateProfile.UseVisualStyleBackColor = True
         '
         'tbcProfiles
         '
         Me.tbcProfiles.Controls.Add(Me.tabDevice)
         Me.tbcProfiles.Controls.Add(Me.tabTranscoding)
         Me.tbcProfiles.Controls.Add(Me.tabAdvanced)
-        Me.tbcProfiles.Location = New System.Drawing.Point(324, 12)
+        Me.tbcProfiles.Location = New System.Drawing.Point(392, 16)
         Me.tbcProfiles.Margin = New System.Windows.Forms.Padding(4)
         Me.tbcProfiles.Name = "tbcProfiles"
         Me.tbcProfiles.SelectedIndex = 0
-        Me.tbcProfiles.Size = New System.Drawing.Size(693, 449)
+        Me.tbcProfiles.Size = New System.Drawing.Size(792, 544)
         Me.tbcProfiles.TabIndex = 4
-        AddHandler Me.tbcProfiles.SelectedIndexChanged, AddressOf Me.tbcProfiles_SelectedIndexChanged
         '
         'tabDevice
         '
@@ -610,29 +664,33 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabDevice.Controls.Add(Me.chkDevStereoOnly)
         Me.tabDevice.Controls.Add(Me.lblDevMaxBitDepth)
         Me.tabDevice.Controls.Add(Me.cboDevMaxBitDepth)
+        Me.tabDevice.Controls.Add(Me.lblDevCategory)
+        Me.tabDevice.Controls.Add(Me.cboDevCategory)
+        Me.tabDevice.Controls.Add(Me.lblDevSubCategory)
+        Me.tabDevice.Controls.Add(Me.cboDevSubCategory)
         Me.tabDevice.Location = New System.Drawing.Point(4, 25)
         Me.tabDevice.Margin = New System.Windows.Forms.Padding(4)
         Me.tabDevice.Name = "tabDevice"
         Me.tabDevice.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabDevice.Size = New System.Drawing.Size(685, 420)
+        Me.tabDevice.Size = New System.Drawing.Size(784, 515)
         Me.tabDevice.TabIndex = 0
-        Me.tabDevice.Text = "Device"
+        Me.tabDevice.Text = "Profiles"
         Me.tabDevice.UseVisualStyleBackColor = True
         '
         'lblDevProfileName
         '
-        Me.lblDevProfileName.AutoSize = True
-        Me.lblDevProfileName.Location = New System.Drawing.Point(12, 17)
+        Me.lblDevProfileName.Location = New System.Drawing.Point(16, 16)
         Me.lblDevProfileName.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevProfileName.Name = "lblDevProfileName"
-        Me.lblDevProfileName.Size = New System.Drawing.Size(49, 17)
+        Me.lblDevProfileName.Size = New System.Drawing.Size(330, 24)
         Me.lblDevProfileName.TabIndex = 0
         Me.lblDevProfileName.Text = "Name:"
+        Me.lblDevProfileName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtDevProfileName
         '
         Me.txtDevProfileName.Enabled = False
-        Me.txtDevProfileName.Location = New System.Drawing.Point(352, 12)
+        Me.txtDevProfileName.Location = New System.Drawing.Point(352, 16)
         Me.txtDevProfileName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtDevProfileName.Name = "txtDevProfileName"
         Me.txtDevProfileName.Size = New System.Drawing.Size(272, 22)
@@ -640,18 +698,18 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevUserAgent
         '
-        Me.lblDevUserAgent.AutoSize = True
-        Me.lblDevUserAgent.Location = New System.Drawing.Point(12, 49)
+        Me.lblDevUserAgent.Location = New System.Drawing.Point(16, 112)
         Me.lblDevUserAgent.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevUserAgent.Name = "lblDevUserAgent"
-        Me.lblDevUserAgent.Size = New System.Drawing.Size(249, 17)
+        Me.lblDevUserAgent.Size = New System.Drawing.Size(330, 24)
         Me.lblDevUserAgent.TabIndex = 2
         Me.lblDevUserAgent.Text = "Applies when the user-agent contains:"
+        Me.lblDevUserAgent.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtDevUserAgent
         '
         Me.txtDevUserAgent.Enabled = False
-        Me.txtDevUserAgent.Location = New System.Drawing.Point(352, 44)
+        Me.txtDevUserAgent.Location = New System.Drawing.Point(352, 112)
         Me.txtDevUserAgent.Margin = New System.Windows.Forms.Padding(4)
         Me.txtDevUserAgent.Name = "txtDevUserAgent"
         Me.txtDevUserAgent.Size = New System.Drawing.Size(272, 22)
@@ -659,28 +717,28 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevCapabilities
         '
-        Me.lblDevCapabilities.AutoSize = True
         Me.lblDevCapabilities.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblDevCapabilities.Location = New System.Drawing.Point(12, 81)
+        Me.lblDevCapabilities.Location = New System.Drawing.Point(16, 144)
         Me.lblDevCapabilities.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevCapabilities.Name = "lblDevCapabilities"
-        Me.lblDevCapabilities.Size = New System.Drawing.Size(224, 17)
+        Me.lblDevCapabilities.Size = New System.Drawing.Size(661, 24)
         Me.lblDevCapabilities.TabIndex = 4
         Me.lblDevCapabilities.Text = "Device rendering capabilities:"
+        Me.lblDevCapabilities.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblDevPictureSize
         '
-        Me.lblDevPictureSize.AutoSize = True
-        Me.lblDevPictureSize.Location = New System.Drawing.Point(12, 113)
+        Me.lblDevPictureSize.Location = New System.Drawing.Point(16, 176)
         Me.lblDevPictureSize.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevPictureSize.Name = "lblDevPictureSize"
-        Me.lblDevPictureSize.Size = New System.Drawing.Size(146, 17)
+        Me.lblDevPictureSize.Size = New System.Drawing.Size(330, 24)
         Me.lblDevPictureSize.TabIndex = 5
         Me.lblDevPictureSize.Text = "Maximum picture size:"
+        Me.lblDevPictureSize.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtDevPictureSize
         '
-        Me.txtDevPictureSize.Location = New System.Drawing.Point(352, 108)
+        Me.txtDevPictureSize.Location = New System.Drawing.Point(352, 176)
         Me.txtDevPictureSize.Margin = New System.Windows.Forms.Padding(4)
         Me.txtDevPictureSize.MaxLength = 4
         Me.txtDevPictureSize.Name = "txtDevPictureSize"
@@ -689,29 +747,29 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevPictureSizeUnit
         '
-        Me.lblDevPictureSizeUnit.AutoSize = True
-        Me.lblDevPictureSizeUnit.Location = New System.Drawing.Point(355, 117)
+        Me.lblDevPictureSizeUnit.Location = New System.Drawing.Point(450, 176)
         Me.lblDevPictureSizeUnit.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevPictureSizeUnit.Name = "lblDevPictureSizeUnit"
-        Me.lblDevPictureSizeUnit.Size = New System.Drawing.Size(22, 17)
+        Me.lblDevPictureSizeUnit.Size = New System.Drawing.Size(227, 24)
         Me.lblDevPictureSizeUnit.TabIndex = 7
         Me.lblDevPictureSizeUnit.Text = "px"
+        Me.lblDevPictureSizeUnit.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblDevSampleRateFrom
         '
-        Me.lblDevSampleRateFrom.AutoSize = True
-        Me.lblDevSampleRateFrom.Location = New System.Drawing.Point(12, 145)
+        Me.lblDevSampleRateFrom.Location = New System.Drawing.Point(16, 208)
         Me.lblDevSampleRateFrom.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevSampleRateFrom.Name = "lblDevSampleRateFrom"
-        Me.lblDevSampleRateFrom.Size = New System.Drawing.Size(133, 17)
+        Me.lblDevSampleRateFrom.Size = New System.Drawing.Size(330, 24)
         Me.lblDevSampleRateFrom.TabIndex = 8
         Me.lblDevSampleRateFrom.Text = "Output sample rate:"
+        Me.lblDevSampleRateFrom.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevSampleRateFrom
         '
         Me.cboDevSampleRateFrom.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevSampleRateFrom.FormattingEnabled = True
-        Me.cboDevSampleRateFrom.Location = New System.Drawing.Point(352, 138)
+        Me.cboDevSampleRateFrom.Location = New System.Drawing.Point(352, 208)
         Me.cboDevSampleRateFrom.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevSampleRateFrom.Name = "cboDevSampleRateFrom"
         Me.cboDevSampleRateFrom.Size = New System.Drawing.Size(88, 24)
@@ -719,19 +777,19 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevSampleRateTo
         '
-        Me.lblDevSampleRateTo.AutoSize = True
-        Me.lblDevSampleRateTo.Location = New System.Drawing.Point(448, 145)
+        Me.lblDevSampleRateTo.Location = New System.Drawing.Point(448, 208)
         Me.lblDevSampleRateTo.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevSampleRateTo.Name = "lblDevSampleRateTo"
-        Me.lblDevSampleRateTo.Size = New System.Drawing.Size(24, 17)
+        Me.lblDevSampleRateTo.Size = New System.Drawing.Size(82, 24)
         Me.lblDevSampleRateTo.TabIndex = 10
         Me.lblDevSampleRateTo.Text = "to:"
+        Me.lblDevSampleRateTo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevSampleRateTo
         '
         Me.cboDevSampleRateTo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevSampleRateTo.FormattingEnabled = True
-        Me.cboDevSampleRateTo.Location = New System.Drawing.Point(536, 138)
+        Me.cboDevSampleRateTo.Location = New System.Drawing.Point(536, 208)
         Me.cboDevSampleRateTo.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevSampleRateTo.Name = "cboDevSampleRateTo"
         Me.cboDevSampleRateTo.Size = New System.Drawing.Size(88, 24)
@@ -739,45 +797,82 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevChannels
         '
-        Me.lblDevChannels.AutoSize = True
-        Me.lblDevChannels.Location = New System.Drawing.Point(12, 177)
+        Me.lblDevChannels.Location = New System.Drawing.Point(16, 240)
         Me.lblDevChannels.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevChannels.Name = "lblDevChannels"
-        Me.lblDevChannels.Size = New System.Drawing.Size(71, 17)
+        Me.lblDevChannels.Size = New System.Drawing.Size(330, 24)
         Me.lblDevChannels.TabIndex = 12
         Me.lblDevChannels.Text = "Channels:"
+        Me.lblDevChannels.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'chkDevStereoOnly
         '
-        Me.chkDevStereoOnly.AutoSize = True
-        Me.chkDevStereoOnly.Location = New System.Drawing.Point(352, 173)
+        Me.chkDevStereoOnly.Location = New System.Drawing.Point(352, 240)
         Me.chkDevStereoOnly.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevStereoOnly.Name = "chkDevStereoOnly"
-        Me.chkDevStereoOnly.Size = New System.Drawing.Size(100, 21)
+        Me.chkDevStereoOnly.Size = New System.Drawing.Size(325, 24)
         Me.chkDevStereoOnly.TabIndex = 13
         Me.chkDevStereoOnly.Text = "stereo only"
         Me.chkDevStereoOnly.UseVisualStyleBackColor = True
         '
         'lblDevMaxBitDepth
         '
-        Me.lblDevMaxBitDepth.AutoSize = True
-        Me.lblDevMaxBitDepth.Location = New System.Drawing.Point(12, 209)
+        Me.lblDevMaxBitDepth.Location = New System.Drawing.Point(16, 272)
         Me.lblDevMaxBitDepth.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevMaxBitDepth.Name = "lblDevMaxBitDepth"
-        Me.lblDevMaxBitDepth.Size = New System.Drawing.Size(129, 17)
+        Me.lblDevMaxBitDepth.Size = New System.Drawing.Size(330, 24)
         Me.lblDevMaxBitDepth.TabIndex = 14
         Me.lblDevMaxBitDepth.Text = "Maximum bit depth:"
+        Me.lblDevMaxBitDepth.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevMaxBitDepth
         '
         Me.cboDevMaxBitDepth.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevMaxBitDepth.FormattingEnabled = True
-        Me.cboDevMaxBitDepth.Location = New System.Drawing.Point(352, 202)
+        Me.cboDevMaxBitDepth.Location = New System.Drawing.Point(352, 272)
         Me.cboDevMaxBitDepth.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevMaxBitDepth.MaxDropDownItems = 2
         Me.cboDevMaxBitDepth.Name = "cboDevMaxBitDepth"
         Me.cboDevMaxBitDepth.Size = New System.Drawing.Size(88, 24)
         Me.cboDevMaxBitDepth.TabIndex = 15
+        '
+        'lblDevCategory
+        '
+        Me.lblDevCategory.Location = New System.Drawing.Point(16, 48)
+        Me.lblDevCategory.Margin = New System.Windows.Forms.Padding(4)
+        Me.lblDevCategory.Name = "lblDevCategory"
+        Me.lblDevCategory.Size = New System.Drawing.Size(330, 24)
+        Me.lblDevCategory.TabIndex = 16
+        Me.lblDevCategory.Text = "Category:"
+        Me.lblDevCategory.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'cboDevCategory
+        '
+        Me.cboDevCategory.FormattingEnabled = True
+        Me.cboDevCategory.Location = New System.Drawing.Point(352, 48)
+        Me.cboDevCategory.Margin = New System.Windows.Forms.Padding(4)
+        Me.cboDevCategory.Name = "cboDevCategory"
+        Me.cboDevCategory.Size = New System.Drawing.Size(272, 24)
+        Me.cboDevCategory.TabIndex = 17
+        '
+        'lblDevSubCategory
+        '
+        Me.lblDevSubCategory.Location = New System.Drawing.Point(16, 80)
+        Me.lblDevSubCategory.Margin = New System.Windows.Forms.Padding(4)
+        Me.lblDevSubCategory.Name = "lblDevSubCategory"
+        Me.lblDevSubCategory.Size = New System.Drawing.Size(330, 24)
+        Me.lblDevSubCategory.TabIndex = 18
+        Me.lblDevSubCategory.Text = "Sub-category:"
+        Me.lblDevSubCategory.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'cboDevSubCategory
+        '
+        Me.cboDevSubCategory.FormattingEnabled = True
+        Me.cboDevSubCategory.Location = New System.Drawing.Point(352, 80)
+        Me.cboDevSubCategory.Margin = New System.Windows.Forms.Padding(4)
+        Me.cboDevSubCategory.Name = "cboDevSubCategory"
+        Me.cboDevSubCategory.Size = New System.Drawing.Size(272, 24)
+        Me.cboDevSubCategory.TabIndex = 19
         '
         'tabTranscoding
         '
@@ -794,36 +889,36 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabTranscoding.Margin = New System.Windows.Forms.Padding(4)
         Me.tabTranscoding.Name = "tabTranscoding"
         Me.tabTranscoding.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabTranscoding.Size = New System.Drawing.Size(685, 420)
+        Me.tabTranscoding.Size = New System.Drawing.Size(784, 515)
         Me.tabTranscoding.TabIndex = 1
         Me.tabTranscoding.Text = "Transcoding"
         Me.tabTranscoding.UseVisualStyleBackColor = True
         '
         'lblDevTranscoding
         '
-        Me.lblDevTranscoding.AutoSize = True
-        Me.lblDevTranscoding.Location = New System.Drawing.Point(11, 17)
+        Me.lblDevTranscoding.Location = New System.Drawing.Point(16, 16)
         Me.lblDevTranscoding.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevTranscoding.Name = "lblDevTranscoding"
-        Me.lblDevTranscoding.Size = New System.Drawing.Size(252, 17)
+        Me.lblDevTranscoding.Size = New System.Drawing.Size(661, 24)
         Me.lblDevTranscoding.TabIndex = 0
         Me.lblDevTranscoding.Text = "When transcoding the source file data:"
+        Me.lblDevTranscoding.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblDevTranscodeFormat
         '
-        Me.lblDevTranscodeFormat.AutoSize = True
-        Me.lblDevTranscodeFormat.Location = New System.Drawing.Point(11, 45)
+        Me.lblDevTranscodeFormat.Location = New System.Drawing.Point(16, 48)
         Me.lblDevTranscodeFormat.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevTranscodeFormat.Name = "lblDevTranscodeFormat"
-        Me.lblDevTranscodeFormat.Size = New System.Drawing.Size(99, 17)
+        Me.lblDevTranscodeFormat.Size = New System.Drawing.Size(321, 24)
         Me.lblDevTranscodeFormat.TabIndex = 1
         Me.lblDevTranscodeFormat.Text = "Output format:"
+        Me.lblDevTranscodeFormat.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevTranscodeFormat
         '
         Me.cboDevTranscodeFormat.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevTranscodeFormat.FormattingEnabled = True
-        Me.cboDevTranscodeFormat.Location = New System.Drawing.Point(345, 38)
+        Me.cboDevTranscodeFormat.Location = New System.Drawing.Point(343, 48)
         Me.cboDevTranscodeFormat.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevTranscodeFormat.MaxDropDownItems = 3
         Me.cboDevTranscodeFormat.Name = "cboDevTranscodeFormat"
@@ -833,19 +928,19 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblDevTranscodeSampleRate
         '
-        Me.lblDevTranscodeSampleRate.AutoSize = True
-        Me.lblDevTranscodeSampleRate.Location = New System.Drawing.Point(11, 73)
+        Me.lblDevTranscodeSampleRate.Location = New System.Drawing.Point(16, 80)
         Me.lblDevTranscodeSampleRate.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevTranscodeSampleRate.Name = "lblDevTranscodeSampleRate"
-        Me.lblDevTranscodeSampleRate.Size = New System.Drawing.Size(133, 17)
+        Me.lblDevTranscodeSampleRate.Size = New System.Drawing.Size(321, 24)
         Me.lblDevTranscodeSampleRate.TabIndex = 3
         Me.lblDevTranscodeSampleRate.Text = "Output sample rate:"
+        Me.lblDevTranscodeSampleRate.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevTranscodeSampleRate
         '
         Me.cboDevTranscodeSampleRate.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevTranscodeSampleRate.FormattingEnabled = True
-        Me.cboDevTranscodeSampleRate.Location = New System.Drawing.Point(345, 66)
+        Me.cboDevTranscodeSampleRate.Location = New System.Drawing.Point(343, 80)
         Me.cboDevTranscodeSampleRate.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevTranscodeSampleRate.Name = "cboDevTranscodeSampleRate"
         Me.cboDevTranscodeSampleRate.Size = New System.Drawing.Size(139, 24)
@@ -854,44 +949,40 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'chkDevForceNativeStream
         '
-        Me.chkDevForceNativeStream.AutoSize = True
-        Me.chkDevForceNativeStream.Location = New System.Drawing.Point(11, 101)
+        Me.chkDevForceNativeStream.Location = New System.Drawing.Point(16, 112)
         Me.chkDevForceNativeStream.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevForceNativeStream.Name = "chkDevForceNativeStream"
-        Me.chkDevForceNativeStream.Size = New System.Drawing.Size(286, 21)
+        Me.chkDevForceNativeStream.Size = New System.Drawing.Size(661, 24)
         Me.chkDevForceNativeStream.TabIndex = 5
         Me.chkDevForceNativeStream.Text = "Force native stream (bypass transcoder)"
         Me.chkDevForceNativeStream.UseVisualStyleBackColor = True
         '
         'chkDevForceTranscoding
         '
-        Me.chkDevForceTranscoding.AutoSize = True
-        Me.chkDevForceTranscoding.Location = New System.Drawing.Point(11, 133)
+        Me.chkDevForceTranscoding.Location = New System.Drawing.Point(16, 144)
         Me.chkDevForceTranscoding.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevForceTranscoding.Name = "chkDevForceTranscoding"
-        Me.chkDevForceTranscoding.Size = New System.Drawing.Size(424, 21)
+        Me.chkDevForceTranscoding.Size = New System.Drawing.Size(661, 24)
         Me.chkDevForceTranscoding.TabIndex = 6
         Me.chkDevForceTranscoding.Text = "Force transcoding (mutually exclusive with force native stream)"
         Me.chkDevForceTranscoding.UseVisualStyleBackColor = True
         '
         'chkDevEnableSoundEffects
         '
-        Me.chkDevEnableSoundEffects.AutoSize = True
-        Me.chkDevEnableSoundEffects.Location = New System.Drawing.Point(11, 165)
+        Me.chkDevEnableSoundEffects.Location = New System.Drawing.Point(16, 176)
         Me.chkDevEnableSoundEffects.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevEnableSoundEffects.Name = "chkDevEnableSoundEffects"
-        Me.chkDevEnableSoundEffects.Size = New System.Drawing.Size(505, 21)
+        Me.chkDevEnableSoundEffects.Size = New System.Drawing.Size(661, 24)
         Me.chkDevEnableSoundEffects.TabIndex = 7
         Me.chkDevEnableSoundEffects.Text = "Use the equaliser and DSP effects active in MusicBee   [forces transcoding]"
         Me.chkDevEnableSoundEffects.UseVisualStyleBackColor = True
         '
         'chkDevEnableReplayGain
         '
-        Me.chkDevEnableReplayGain.AutoSize = True
-        Me.chkDevEnableReplayGain.Location = New System.Drawing.Point(11, 197)
+        Me.chkDevEnableReplayGain.Location = New System.Drawing.Point(16, 208)
         Me.chkDevEnableReplayGain.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevEnableReplayGain.Name = "chkDevEnableReplayGain"
-        Me.chkDevEnableReplayGain.Size = New System.Drawing.Size(630, 21)
+        Me.chkDevEnableReplayGain.Size = New System.Drawing.Size(661, 24)
         Me.chkDevEnableReplayGain.TabIndex = 8
         Me.chkDevEnableReplayGain.Text = "Level the playback volume using the replay gain mode active in MusicBee   [forces" &
     " transcoding]"
@@ -906,90 +997,130 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabAdvanced.Controls.Add(Me.chkDevForceLittleEndianPcm)
         Me.tabAdvanced.Controls.Add(Me.lblDevContentLength)
         Me.tabAdvanced.Controls.Add(Me.cboDevContentLength)
+        Me.tabAdvanced.Controls.Add(Me.chkDevForceMp3Mime)
         Me.tabAdvanced.Location = New System.Drawing.Point(4, 25)
         Me.tabAdvanced.Margin = New System.Windows.Forms.Padding(4)
         Me.tabAdvanced.Name = "tabAdvanced"
         Me.tabAdvanced.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabAdvanced.Size = New System.Drawing.Size(685, 420)
+        Me.tabAdvanced.Size = New System.Drawing.Size(784, 515)
         Me.tabAdvanced.TabIndex = 2
         Me.tabAdvanced.Text = "Advanced"
         Me.tabAdvanced.UseVisualStyleBackColor = True
         '
         'chkDevEnableNextUri
         '
-        Me.chkDevEnableNextUri.AutoSize = True
-        Me.chkDevEnableNextUri.Location = New System.Drawing.Point(11, 17)
+        Me.chkDevEnableNextUri.Location = New System.Drawing.Point(16, 16)
         Me.chkDevEnableNextUri.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevEnableNextUri.Name = "chkDevEnableNextUri"
-        Me.chkDevEnableNextUri.Size = New System.Drawing.Size(344, 21)
+        Me.chkDevEnableNextUri.Size = New System.Drawing.Size(661, 24)
         Me.chkDevEnableNextUri.TabIndex = 0
         Me.chkDevEnableNextUri.Text = "Enable gapless playback (NextURI) for this device"
         Me.chkDevEnableNextUri.UseVisualStyleBackColor = True
         '
         'chkDevDoNotClearNextUri
         '
-        Me.chkDevDoNotClearNextUri.AutoSize = True
-        Me.chkDevDoNotClearNextUri.Location = New System.Drawing.Point(11, 47)
+        Me.chkDevDoNotClearNextUri.Location = New System.Drawing.Point(16, 48)
         Me.chkDevDoNotClearNextUri.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevDoNotClearNextUri.Name = "chkDevDoNotClearNextUri"
-        Me.chkDevDoNotClearNextUri.Size = New System.Drawing.Size(334, 21)
+        Me.chkDevDoNotClearNextUri.Size = New System.Drawing.Size(661, 24)
         Me.chkDevDoNotClearNextUri.TabIndex = 1
         Me.chkDevDoNotClearNextUri.Text = "Do not send blank NextURI when queue empties"
         Me.chkDevDoNotClearNextUri.UseVisualStyleBackColor = True
         '
         'lblDevProblems
         '
-        Me.lblDevProblems.AutoSize = True
         Me.lblDevProblems.FlatStyle = System.Windows.Forms.FlatStyle.Flat
         Me.lblDevProblems.Font = New System.Drawing.Font("Microsoft Sans Serif", 7.8!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblDevProblems.Location = New System.Drawing.Point(8, 77)
+        Me.lblDevProblems.Location = New System.Drawing.Point(14, 108)
         Me.lblDevProblems.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevProblems.Name = "lblDevProblems"
-        Me.lblDevProblems.Size = New System.Drawing.Size(220, 17)
+        Me.lblDevProblems.Size = New System.Drawing.Size(663, 24)
         Me.lblDevProblems.TabIndex = 2
         Me.lblDevProblems.Text = "Settings for problem devices:"
+        Me.lblDevProblems.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'chkDevDoNotUseRawPcm
         '
-        Me.chkDevDoNotUseRawPcm.AutoSize = True
-        Me.chkDevDoNotUseRawPcm.Location = New System.Drawing.Point(11, 103)
+        Me.chkDevDoNotUseRawPcm.Location = New System.Drawing.Point(14, 140)
         Me.chkDevDoNotUseRawPcm.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevDoNotUseRawPcm.Name = "chkDevDoNotUseRawPcm"
-        Me.chkDevDoNotUseRawPcm.Size = New System.Drawing.Size(168, 21)
+        Me.chkDevDoNotUseRawPcm.Size = New System.Drawing.Size(663, 24)
         Me.chkDevDoNotUseRawPcm.TabIndex = 3
         Me.chkDevDoNotUseRawPcm.Text = "Do not use RAW PCM"
         Me.chkDevDoNotUseRawPcm.UseVisualStyleBackColor = True
         '
         'chkDevForceLittleEndianPcm
         '
-        Me.chkDevForceLittleEndianPcm.AutoSize = True
-        Me.chkDevForceLittleEndianPcm.Location = New System.Drawing.Point(11, 133)
+        Me.chkDevForceLittleEndianPcm.Location = New System.Drawing.Point(14, 172)
         Me.chkDevForceLittleEndianPcm.Margin = New System.Windows.Forms.Padding(4)
         Me.chkDevForceLittleEndianPcm.Name = "chkDevForceLittleEndianPcm"
-        Me.chkDevForceLittleEndianPcm.Size = New System.Drawing.Size(250, 21)
+        Me.chkDevForceLittleEndianPcm.Size = New System.Drawing.Size(663, 24)
         Me.chkDevForceLittleEndianPcm.TabIndex = 4
         Me.chkDevForceLittleEndianPcm.Text = "Force little endian for PCM streams"
         Me.chkDevForceLittleEndianPcm.UseVisualStyleBackColor = True
         '
         'lblDevContentLength
         '
-        Me.lblDevContentLength.AutoSize = True
-        Me.lblDevContentLength.Location = New System.Drawing.Point(11, 163)
+        Me.lblDevContentLength.Location = New System.Drawing.Point(14, 204)
         Me.lblDevContentLength.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblDevContentLength.Name = "lblDevContentLength"
-        Me.lblDevContentLength.Size = New System.Drawing.Size(104, 17)
+        Me.lblDevContentLength.Size = New System.Drawing.Size(187, 24)
         Me.lblDevContentLength.TabIndex = 5
         Me.lblDevContentLength.Text = "Content length:"
+        Me.lblDevContentLength.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboDevContentLength
         '
         Me.cboDevContentLength.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboDevContentLength.FormattingEnabled = True
-        Me.cboDevContentLength.Location = New System.Drawing.Point(216, 156)
+        Me.cboDevContentLength.Location = New System.Drawing.Point(207, 204)
         Me.cboDevContentLength.Margin = New System.Windows.Forms.Padding(4)
         Me.cboDevContentLength.Name = "cboDevContentLength"
         Me.cboDevContentLength.Size = New System.Drawing.Size(139, 24)
         Me.cboDevContentLength.TabIndex = 6
+        '
+        'chkDevForceMp3Mime
+        '
+        Me.chkDevForceMp3Mime.Location = New System.Drawing.Point(16, 80)
+        Me.chkDevForceMp3Mime.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkDevForceMp3Mime.Name = "chkDevForceMp3Mime"
+        Me.chkDevForceMp3Mime.Size = New System.Drawing.Size(661, 24)
+        Me.chkDevForceMp3Mime.TabIndex = 7
+        Me.chkDevForceMp3Mime.Text = "Force the audio/mp3 type for MP3"
+        Me.chkDevForceMp3Mime.UseVisualStyleBackColor = True
+        '
+        'lblDevAppliesTo
+        '
+        Me.lblDevAppliesTo.AutoEllipsis = True
+        Me.lblDevAppliesTo.Location = New System.Drawing.Point(392, 560)
+        Me.lblDevAppliesTo.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
+        Me.lblDevAppliesTo.Name = "lblDevAppliesTo"
+        Me.lblDevAppliesTo.Size = New System.Drawing.Size(788, 24)
+        Me.lblDevAppliesTo.TabIndex = 5
+        Me.lblDevAppliesTo.Text = "Applies to: Living room"
+        Me.lblDevAppliesTo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'tabLibrary
+        '
+        Me.tabLibrary.Controls.Add(Me.tbcLibrary)
+        Me.tabLibrary.Location = New System.Drawing.Point(4, 25)
+        Me.tabLibrary.Margin = New System.Windows.Forms.Padding(4)
+        Me.tabLibrary.Name = "tabLibrary"
+        Me.tabLibrary.Padding = New System.Windows.Forms.Padding(4)
+        Me.tabLibrary.Size = New System.Drawing.Size(1195, 600)
+        Me.tabLibrary.TabIndex = 3
+        Me.tabLibrary.Text = "Library"
+        Me.tabLibrary.UseVisualStyleBackColor = True
+        '
+        'tbcLibrary
+        '
+        Me.tbcLibrary.Controls.Add(Me.tabLibraryGeneral)
+        Me.tbcLibrary.Controls.Add(Me.tabLibraryPaths)
+        Me.tbcLibrary.Location = New System.Drawing.Point(16, 16)
+        Me.tbcLibrary.Name = "tbcLibrary"
+        Me.tbcLibrary.SelectedIndex = 0
+        Me.tbcLibrary.Size = New System.Drawing.Size(1168, 576)
+        Me.tbcLibrary.TabIndex = 0
         '
         'tabLibraryGeneral
         '
@@ -1009,24 +1140,24 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabLibraryGeneral.Margin = New System.Windows.Forms.Padding(4)
         Me.tabLibraryGeneral.Name = "tabLibraryGeneral"
         Me.tabLibraryGeneral.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabLibraryGeneral.Size = New System.Drawing.Size(1025, 474)
+        Me.tabLibraryGeneral.Size = New System.Drawing.Size(1160, 547)
         Me.tabLibraryGeneral.TabIndex = 0
-        Me.tabLibraryGeneral.Text = "Library Options"
+        Me.tabLibraryGeneral.Text = "Options"
         Me.tabLibraryGeneral.UseVisualStyleBackColor = True
         '
         'lblLibOptFilterPrefix
         '
-        Me.lblLibOptFilterPrefix.AutoSize = True
-        Me.lblLibOptFilterPrefix.Location = New System.Drawing.Point(21, 56)
+        Me.lblLibOptFilterPrefix.Location = New System.Drawing.Point(18, 16)
         Me.lblLibOptFilterPrefix.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibOptFilterPrefix.Name = "lblLibOptFilterPrefix"
-        Me.lblLibOptFilterPrefix.Size = New System.Drawing.Size(173, 17)
+        Me.lblLibOptFilterPrefix.Size = New System.Drawing.Size(356, 24)
         Me.lblLibOptFilterPrefix.TabIndex = 3
         Me.lblLibOptFilterPrefix.Text = "Filter prefix (when at root):"
+        Me.lblLibOptFilterPrefix.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtLibOptFilterPrefix
         '
-        Me.txtLibOptFilterPrefix.Location = New System.Drawing.Point(383, 53)
+        Me.txtLibOptFilterPrefix.Location = New System.Drawing.Point(380, 16)
         Me.txtLibOptFilterPrefix.Margin = New System.Windows.Forms.Padding(4)
         Me.txtLibOptFilterPrefix.Name = "txtLibOptFilterPrefix"
         Me.txtLibOptFilterPrefix.Size = New System.Drawing.Size(212, 22)
@@ -1034,17 +1165,17 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibOptPlaylistPrefix
         '
-        Me.lblLibOptPlaylistPrefix.AutoSize = True
-        Me.lblLibOptPlaylistPrefix.Location = New System.Drawing.Point(21, 88)
+        Me.lblLibOptPlaylistPrefix.Location = New System.Drawing.Point(18, 48)
         Me.lblLibOptPlaylistPrefix.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibOptPlaylistPrefix.Name = "lblLibOptPlaylistPrefix"
-        Me.lblLibOptPlaylistPrefix.Size = New System.Drawing.Size(186, 17)
+        Me.lblLibOptPlaylistPrefix.Size = New System.Drawing.Size(356, 24)
         Me.lblLibOptPlaylistPrefix.TabIndex = 6
         Me.lblLibOptPlaylistPrefix.Text = "Playlist prefix (when at root):"
+        Me.lblLibOptPlaylistPrefix.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtLibOptPlaylistPrefix
         '
-        Me.txtLibOptPlaylistPrefix.Location = New System.Drawing.Point(383, 85)
+        Me.txtLibOptPlaylistPrefix.Location = New System.Drawing.Point(380, 48)
         Me.txtLibOptPlaylistPrefix.Margin = New System.Windows.Forms.Padding(4)
         Me.txtLibOptPlaylistPrefix.Name = "txtLibOptPlaylistPrefix"
         Me.txtLibOptPlaylistPrefix.Size = New System.Drawing.Size(212, 22)
@@ -1052,21 +1183,21 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibOptHierFields
         '
-        Me.lblLibOptHierFields.AutoSize = True
-        Me.lblLibOptHierFields.Location = New System.Drawing.Point(21, 151)
+        Me.lblLibOptHierFields.Location = New System.Drawing.Point(18, 112)
         Me.lblLibOptHierFields.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibOptHierFields.Name = "lblLibOptHierFields"
-        Me.lblLibOptHierFields.Size = New System.Drawing.Size(124, 17)
+        Me.lblLibOptHierFields.Size = New System.Drawing.Size(999, 24)
         Me.lblLibOptHierFields.TabIndex = 10
         Me.lblLibOptHierFields.Text = "Hierarchical fields:"
+        Me.lblLibOptHierFields.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lstLibOptHierFields
         '
         Me.lstLibOptHierFields.FormattingEnabled = True
         Me.lstLibOptHierFields.ItemHeight = 16
-        Me.lstLibOptHierFields.Location = New System.Drawing.Point(21, 171)
+        Me.lstLibOptHierFields.Location = New System.Drawing.Point(16, 168)
         Me.lstLibOptHierFields.Name = "lstLibOptHierFields"
-        Me.lstLibOptHierFields.Size = New System.Drawing.Size(300, 116)
+        Me.lstLibOptHierFields.Size = New System.Drawing.Size(304, 116)
         Me.lstLibOptHierFields.TabIndex = 11
         '
         'fpcLibOptHierField
@@ -1074,14 +1205,14 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.fpcLibOptHierField.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibOptHierField.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibOptHierField.FormattingEnabled = True
-        Me.fpcLibOptHierField.Location = New System.Drawing.Point(21, 293)
+        Me.fpcLibOptHierField.Location = New System.Drawing.Point(16, 136)
         Me.fpcLibOptHierField.Name = "fpcLibOptHierField"
         Me.fpcLibOptHierField.Size = New System.Drawing.Size(254, 24)
         Me.fpcLibOptHierField.TabIndex = 12
         '
         'txtLibOptHierChar
         '
-        Me.txtLibOptHierChar.Location = New System.Drawing.Point(281, 293)
+        Me.txtLibOptHierChar.Location = New System.Drawing.Point(280, 136)
         Me.txtLibOptHierChar.MaxLength = 1
         Me.txtLibOptHierChar.Name = "txtLibOptHierChar"
         Me.txtLibOptHierChar.Size = New System.Drawing.Size(40, 22)
@@ -1089,7 +1220,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibOptHierAdd
         '
-        Me.btnLibOptHierAdd.Location = New System.Drawing.Point(327, 171)
+        Me.btnLibOptHierAdd.Location = New System.Drawing.Point(328, 168)
         Me.btnLibOptHierAdd.Name = "btnLibOptHierAdd"
         Me.btnLibOptHierAdd.Size = New System.Drawing.Size(28, 28)
         Me.btnLibOptHierAdd.TabIndex = 14
@@ -1098,7 +1229,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibOptHierRemove
         '
-        Me.btnLibOptHierRemove.Location = New System.Drawing.Point(327, 201)
+        Me.btnLibOptHierRemove.Location = New System.Drawing.Point(328, 200)
         Me.btnLibOptHierRemove.Name = "btnLibOptHierRemove"
         Me.btnLibOptHierRemove.Size = New System.Drawing.Size(28, 28)
         Me.btnLibOptHierRemove.TabIndex = 15
@@ -1107,19 +1238,19 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibOptRandomSource
         '
-        Me.lblLibOptRandomSource.AutoSize = True
-        Me.lblLibOptRandomSource.Location = New System.Drawing.Point(21, 120)
+        Me.lblLibOptRandomSource.Location = New System.Drawing.Point(18, 80)
         Me.lblLibOptRandomSource.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibOptRandomSource.Name = "lblLibOptRandomSource"
-        Me.lblLibOptRandomSource.Size = New System.Drawing.Size(134, 17)
+        Me.lblLibOptRandomSource.Size = New System.Drawing.Size(356, 24)
         Me.lblLibOptRandomSource.TabIndex = 11
         Me.lblLibOptRandomSource.Text = "Random plays from:"
+        Me.lblLibOptRandomSource.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'cboLibOptRandomSource
         '
         Me.cboLibOptRandomSource.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cboLibOptRandomSource.FormattingEnabled = True
-        Me.cboLibOptRandomSource.Location = New System.Drawing.Point(383, 120)
+        Me.cboLibOptRandomSource.Location = New System.Drawing.Point(380, 80)
         Me.cboLibOptRandomSource.Margin = New System.Windows.Forms.Padding(4)
         Me.cboLibOptRandomSource.Name = "cboLibOptRandomSource"
         Me.cboLibOptRandomSource.Size = New System.Drawing.Size(212, 24)
@@ -1127,69 +1258,31 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'tabLibraryPaths
         '
-        Me.tabLibraryPaths.Controls.Add(Me.btnLibViwApply)
-        Me.tabLibraryPaths.Controls.Add(Me.chkLibViwVisible)
-        Me.tabLibraryPaths.Controls.Add(Me.chkLibViwTopLevel)
         Me.tabLibraryPaths.Controls.Add(Me.tbcLibraryPaths)
         Me.tabLibraryPaths.Controls.Add(Me.btnLibPthTemplateNew)
         Me.tabLibraryPaths.Controls.Add(Me.btnLibPthTemplateDelete)
         Me.tabLibraryPaths.Controls.Add(Me.btnLibPthTemplateUp)
         Me.tabLibraryPaths.Controls.Add(Me.btnLibPthTemplateDown)
+        Me.tabLibraryPaths.Controls.Add(Me.btnLibPthTemplateDuplicate)
         Me.tabLibraryPaths.Controls.Add(Me.lstLibPthTemplate)
         Me.tabLibraryPaths.Controls.Add(Me.lblLibPthTemplate)
         Me.tabLibraryPaths.Location = New System.Drawing.Point(4, 25)
         Me.tabLibraryPaths.Margin = New System.Windows.Forms.Padding(4)
         Me.tabLibraryPaths.Name = "tabLibraryPaths"
         Me.tabLibraryPaths.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabLibraryPaths.Size = New System.Drawing.Size(1025, 474)
-        Me.tabLibraryPaths.TabIndex = 2
-        Me.tabLibraryPaths.Text = "Library Paths"
+        Me.tabLibraryPaths.Size = New System.Drawing.Size(1160, 547)
+        Me.tabLibraryPaths.TabIndex = 1
+        Me.tabLibraryPaths.Text = "Paths"
         Me.tabLibraryPaths.UseVisualStyleBackColor = True
-        '
-        'btnLibViwApply
-        '
-        Me.btnLibViwApply.Location = New System.Drawing.Point(175, 431)
-        Me.btnLibViwApply.Margin = New System.Windows.Forms.Padding(4)
-        Me.btnLibViwApply.Name = "btnLibViwApply"
-        Me.btnLibViwApply.Size = New System.Drawing.Size(100, 28)
-        Me.btnLibViwApply.TabIndex = 36
-        Me.btnLibViwApply.Text = "Apply"
-        Me.btnLibViwApply.UseVisualStyleBackColor = True
-        '
-        'chkLibViwVisible
-        '
-        Me.chkLibViwVisible.AutoCheck = False
-        Me.chkLibViwVisible.AutoSize = True
-        Me.chkLibViwVisible.Location = New System.Drawing.Point(19, 403)
-        Me.chkLibViwVisible.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibViwVisible.Name = "chkLibViwVisible"
-        Me.chkLibViwVisible.Size = New System.Drawing.Size(71, 21)
-        Me.chkLibViwVisible.TabIndex = 34
-        Me.chkLibViwVisible.Text = "Visible"
-        Me.chkLibViwVisible.ThreeState = True
-        Me.chkLibViwVisible.UseVisualStyleBackColor = True
-        '
-        'chkLibViwTopLevel
-        '
-        Me.chkLibViwTopLevel.AutoCheck = False
-        Me.chkLibViwTopLevel.AutoSize = True
-        Me.chkLibViwTopLevel.Location = New System.Drawing.Point(148, 401)
-        Me.chkLibViwTopLevel.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkLibViwTopLevel.Name = "chkLibViwTopLevel"
-        Me.chkLibViwTopLevel.Size = New System.Drawing.Size(88, 21)
-        Me.chkLibViwTopLevel.TabIndex = 35
-        Me.chkLibViwTopLevel.Text = "Top level"
-        Me.chkLibViwTopLevel.ThreeState = True
-        Me.chkLibViwTopLevel.UseVisualStyleBackColor = True
         '
         'tbcLibraryPaths
         '
         Me.tbcLibraryPaths.Controls.Add(Me.tabUPnPPaths)
         Me.tbcLibraryPaths.Controls.Add(Me.tabUPnPView)
-        Me.tbcLibraryPaths.Location = New System.Drawing.Point(316, 14)
+        Me.tbcLibraryPaths.Location = New System.Drawing.Point(400, 16)
         Me.tbcLibraryPaths.Name = "tbcLibraryPaths"
         Me.tbcLibraryPaths.SelectedIndex = 0
-        Me.tbcLibraryPaths.Size = New System.Drawing.Size(702, 453)
+        Me.tbcLibraryPaths.Size = New System.Drawing.Size(784, 520)
         Me.tbcLibraryPaths.TabIndex = 28
         '
         'tabUPnPPaths
@@ -1202,6 +1295,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabUPnPPaths.Controls.Add(Me.btnLibPthRemove)
         Me.tabUPnPPaths.Controls.Add(Me.btnLibPthUp)
         Me.tabUPnPPaths.Controls.Add(Me.btnLibPthDown)
+        Me.tabUPnPPaths.Controls.Add(Me.btnLibPthDuplicate)
         Me.tabUPnPPaths.Controls.Add(Me.lblLibPthHierarchy)
         Me.tabUPnPPaths.Controls.Add(Me.fpcLibPthField1)
         Me.tabUPnPPaths.Controls.Add(Me.fpcLibPthField2)
@@ -1224,24 +1318,24 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabUPnPPaths.Location = New System.Drawing.Point(4, 25)
         Me.tabUPnPPaths.Name = "tabUPnPPaths"
         Me.tabUPnPPaths.Padding = New System.Windows.Forms.Padding(3)
-        Me.tabUPnPPaths.Size = New System.Drawing.Size(694, 424)
+        Me.tabUPnPPaths.Size = New System.Drawing.Size(776, 491)
         Me.tabUPnPPaths.TabIndex = 0
         Me.tabUPnPPaths.Text = "Paths"
         Me.tabUPnPPaths.UseVisualStyleBackColor = True
         '
         'lblLibPthName
         '
-        Me.lblLibPthName.AutoSize = True
-        Me.lblLibPthName.Location = New System.Drawing.Point(13, 12)
+        Me.lblLibPthName.Location = New System.Drawing.Point(13, 8)
         Me.lblLibPthName.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthName.Name = "lblLibPthName"
-        Me.lblLibPthName.Size = New System.Drawing.Size(49, 17)
+        Me.lblLibPthName.Size = New System.Drawing.Size(123, 24)
         Me.lblLibPthName.TabIndex = 28
         Me.lblLibPthName.Text = "Name:"
+        Me.lblLibPthName.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'txtLibPthName
         '
-        Me.txtLibPthName.Location = New System.Drawing.Point(142, 9)
+        Me.txtLibPthName.Location = New System.Drawing.Point(142, 8)
         Me.txtLibPthName.Margin = New System.Windows.Forms.Padding(4)
         Me.txtLibPthName.Name = "txtLibPthName"
         Me.txtLibPthName.Size = New System.Drawing.Size(403, 22)
@@ -1249,14 +1343,14 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibPthNameCollision
         '
-        Me.lblLibPthNameCollision.AutoSize = True
         Me.lblLibPthNameCollision.ForeColor = System.Drawing.Color.Red
-        Me.lblLibPthNameCollision.Location = New System.Drawing.Point(13, 398)
+        Me.lblLibPthNameCollision.Location = New System.Drawing.Point(16, 448)
         Me.lblLibPthNameCollision.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthNameCollision.Name = "lblLibPthNameCollision"
-        Me.lblLibPthNameCollision.Size = New System.Drawing.Size(259, 17)
+        Me.lblLibPthNameCollision.Size = New System.Drawing.Size(673, 24)
         Me.lblLibPthNameCollision.TabIndex = 30
         Me.lblLibPthNameCollision.Text = "A path set with this name already exists."
+        Me.lblLibPthNameCollision.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lblLibPthNameCollision.Visible = False
         '
         'lstLibPthList
@@ -1264,15 +1358,15 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lstLibPthList.FormattingEnabled = True
         Me.lstLibPthList.IntegralHeight = False
         Me.lstLibPthList.ItemHeight = 16
-        Me.lstLibPthList.Location = New System.Drawing.Point(13, 39)
+        Me.lstLibPthList.Location = New System.Drawing.Point(16, 40)
         Me.lstLibPthList.Margin = New System.Windows.Forms.Padding(4)
         Me.lstLibPthList.Name = "lstLibPthList"
-        Me.lstLibPthList.Size = New System.Drawing.Size(532, 126)
+        Me.lstLibPthList.Size = New System.Drawing.Size(532, 161)
         Me.lstLibPthList.TabIndex = 33
         '
         'btnLibPthAdd
         '
-        Me.btnLibPthAdd.Location = New System.Drawing.Point(555, 39)
+        Me.btnLibPthAdd.Location = New System.Drawing.Point(552, 40)
         Me.btnLibPthAdd.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthAdd.Name = "btnLibPthAdd"
         Me.btnLibPthAdd.Size = New System.Drawing.Size(28, 28)
@@ -1282,7 +1376,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthRemove
         '
-        Me.btnLibPthRemove.Location = New System.Drawing.Point(555, 67)
+        Me.btnLibPthRemove.Location = New System.Drawing.Point(552, 104)
         Me.btnLibPthRemove.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthRemove.Name = "btnLibPthRemove"
         Me.btnLibPthRemove.Size = New System.Drawing.Size(28, 28)
@@ -1292,7 +1386,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthUp
         '
-        Me.btnLibPthUp.Location = New System.Drawing.Point(555, 95)
+        Me.btnLibPthUp.Location = New System.Drawing.Point(552, 136)
         Me.btnLibPthUp.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthUp.Name = "btnLibPthUp"
         Me.btnLibPthUp.Size = New System.Drawing.Size(28, 28)
@@ -1303,7 +1397,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthDown
         '
-        Me.btnLibPthDown.Location = New System.Drawing.Point(555, 123)
+        Me.btnLibPthDown.Location = New System.Drawing.Point(552, 168)
         Me.btnLibPthDown.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthDown.Name = "btnLibPthDown"
         Me.btnLibPthDown.Size = New System.Drawing.Size(28, 28)
@@ -1312,25 +1406,35 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthDown.Text = "↓"
         Me.btnLibPthDown.UseVisualStyleBackColor = True
         '
+        'btnLibPthDuplicate
+        '
+        Me.btnLibPthDuplicate.Location = New System.Drawing.Point(552, 72)
+        Me.btnLibPthDuplicate.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnLibPthDuplicate.Name = "btnLibPthDuplicate"
+        Me.btnLibPthDuplicate.Size = New System.Drawing.Size(28, 28)
+        Me.btnLibPthDuplicate.TabIndex = 36
+        Me.btnLibPthDuplicate.Text = "D"
+        Me.btnLibPthDuplicate.UseVisualStyleBackColor = True
+        '
         'lblLibPthHierarchy
         '
-        Me.lblLibPthHierarchy.AutoSize = True
-        Me.lblLibPthHierarchy.Location = New System.Drawing.Point(13, 177)
+        Me.lblLibPthHierarchy.Location = New System.Drawing.Point(16, 224)
         Me.lblLibPthHierarchy.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthHierarchy.Name = "lblLibPthHierarchy"
-        Me.lblLibPthHierarchy.Size = New System.Drawing.Size(71, 17)
+        Me.lblLibPthHierarchy.Size = New System.Drawing.Size(136, 24)
         Me.lblLibPthHierarchy.TabIndex = 36
         Me.lblLibPthHierarchy.Text = "Group by:"
+        Me.lblLibPthHierarchy.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'fpcLibPthField1
         '
         Me.fpcLibPthField1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibPthField1.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibPthField1.FormattingEnabled = True
-        Me.fpcLibPthField1.Location = New System.Drawing.Point(348, 174)
+        Me.fpcLibPthField1.Location = New System.Drawing.Point(272, 224)
         Me.fpcLibPthField1.Margin = New System.Windows.Forms.Padding(4)
         Me.fpcLibPthField1.Name = "fpcLibPthField1"
-        Me.fpcLibPthField1.Size = New System.Drawing.Size(197, 24)
+        Me.fpcLibPthField1.Size = New System.Drawing.Size(272, 24)
         Me.fpcLibPthField1.TabIndex = 38
         '
         'fpcLibPthField2
@@ -1338,10 +1442,10 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.fpcLibPthField2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibPthField2.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibPthField2.FormattingEnabled = True
-        Me.fpcLibPthField2.Location = New System.Drawing.Point(351, 206)
+        Me.fpcLibPthField2.Location = New System.Drawing.Point(272, 256)
         Me.fpcLibPthField2.Margin = New System.Windows.Forms.Padding(4)
         Me.fpcLibPthField2.Name = "fpcLibPthField2"
-        Me.fpcLibPthField2.Size = New System.Drawing.Size(194, 24)
+        Me.fpcLibPthField2.Size = New System.Drawing.Size(272, 24)
         Me.fpcLibPthField2.TabIndex = 40
         '
         'fpcLibPthField3
@@ -1349,42 +1453,42 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.fpcLibPthField3.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibPthField3.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibPthField3.FormattingEnabled = True
-        Me.fpcLibPthField3.Location = New System.Drawing.Point(351, 238)
+        Me.fpcLibPthField3.Location = New System.Drawing.Point(272, 288)
         Me.fpcLibPthField3.Margin = New System.Windows.Forms.Padding(4)
         Me.fpcLibPthField3.Name = "fpcLibPthField3"
-        Me.fpcLibPthField3.Size = New System.Drawing.Size(194, 24)
+        Me.fpcLibPthField3.Size = New System.Drawing.Size(272, 24)
         Me.fpcLibPthField3.TabIndex = 41
         '
         'chkLibPthField1Bucket
         '
-        Me.chkLibPthField1Bucket.Location = New System.Drawing.Point(316, 176)
+        Me.chkLibPthField1Bucket.Location = New System.Drawing.Point(240, 224)
         Me.chkLibPthField1Bucket.Margin = New System.Windows.Forms.Padding(4)
         Me.chkLibPthField1Bucket.Name = "chkLibPthField1Bucket"
-        Me.chkLibPthField1Bucket.Size = New System.Drawing.Size(24, 22)
+        Me.chkLibPthField1Bucket.Size = New System.Drawing.Size(24, 24)
         Me.chkLibPthField1Bucket.TabIndex = 42
         Me.chkLibPthField1Bucket.UseVisualStyleBackColor = True
         '
         'chkLibPthField2Bucket
         '
-        Me.chkLibPthField2Bucket.Location = New System.Drawing.Point(316, 208)
+        Me.chkLibPthField2Bucket.Location = New System.Drawing.Point(240, 256)
         Me.chkLibPthField2Bucket.Margin = New System.Windows.Forms.Padding(4)
         Me.chkLibPthField2Bucket.Name = "chkLibPthField2Bucket"
-        Me.chkLibPthField2Bucket.Size = New System.Drawing.Size(24, 22)
+        Me.chkLibPthField2Bucket.Size = New System.Drawing.Size(24, 24)
         Me.chkLibPthField2Bucket.TabIndex = 43
         Me.chkLibPthField2Bucket.UseVisualStyleBackColor = True
         '
         'chkLibPthField3Bucket
         '
-        Me.chkLibPthField3Bucket.Location = New System.Drawing.Point(316, 239)
+        Me.chkLibPthField3Bucket.Location = New System.Drawing.Point(240, 288)
         Me.chkLibPthField3Bucket.Margin = New System.Windows.Forms.Padding(4)
         Me.chkLibPthField3Bucket.Name = "chkLibPthField3Bucket"
-        Me.chkLibPthField3Bucket.Size = New System.Drawing.Size(24, 22)
+        Me.chkLibPthField3Bucket.Size = New System.Drawing.Size(24, 24)
         Me.chkLibPthField3Bucket.TabIndex = 44
         Me.chkLibPthField3Bucket.UseVisualStyleBackColor = True
         '
         'btnLibPthField1Sort
         '
-        Me.btnLibPthField1Sort.Location = New System.Drawing.Point(553, 171)
+        Me.btnLibPthField1Sort.Location = New System.Drawing.Point(552, 224)
         Me.btnLibPthField1Sort.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthField1Sort.Name = "btnLibPthField1Sort"
         Me.btnLibPthField1Sort.Size = New System.Drawing.Size(28, 28)
@@ -1395,7 +1499,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthField2Sort
         '
-        Me.btnLibPthField2Sort.Location = New System.Drawing.Point(553, 205)
+        Me.btnLibPthField2Sort.Location = New System.Drawing.Point(552, 256)
         Me.btnLibPthField2Sort.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthField2Sort.Name = "btnLibPthField2Sort"
         Me.btnLibPthField2Sort.Size = New System.Drawing.Size(28, 28)
@@ -1406,7 +1510,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthField3Sort
         '
-        Me.btnLibPthField3Sort.Location = New System.Drawing.Point(553, 238)
+        Me.btnLibPthField3Sort.Location = New System.Drawing.Point(552, 288)
         Me.btnLibPthField3Sort.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthField3Sort.Name = "btnLibPthField3Sort"
         Me.btnLibPthField3Sort.Size = New System.Drawing.Size(28, 28)
@@ -1417,23 +1521,23 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibPthAlbumGroup
         '
-        Me.lblLibPthAlbumGroup.AutoSize = True
-        Me.lblLibPthAlbumGroup.Location = New System.Drawing.Point(13, 331)
+        Me.lblLibPthAlbumGroup.Location = New System.Drawing.Point(16, 384)
         Me.lblLibPthAlbumGroup.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthAlbumGroup.Name = "lblLibPthAlbumGroup"
-        Me.lblLibPthAlbumGroup.Size = New System.Drawing.Size(113, 17)
+        Me.lblLibPthAlbumGroup.Size = New System.Drawing.Size(240, 24)
         Me.lblLibPthAlbumGroup.TabIndex = 54
         Me.lblLibPthAlbumGroup.Text = "Group album by:"
+        Me.lblLibPthAlbumGroup.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'fpcLibPthAlbum1
         '
         Me.fpcLibPthAlbum1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibPthAlbum1.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibPthAlbum1.FormattingEnabled = True
-        Me.fpcLibPthAlbum1.Location = New System.Drawing.Point(351, 331)
+        Me.fpcLibPthAlbum1.Location = New System.Drawing.Point(272, 384)
         Me.fpcLibPthAlbum1.Margin = New System.Windows.Forms.Padding(4)
         Me.fpcLibPthAlbum1.Name = "fpcLibPthAlbum1"
-        Me.fpcLibPthAlbum1.Size = New System.Drawing.Size(194, 24)
+        Me.fpcLibPthAlbum1.Size = New System.Drawing.Size(272, 24)
         Me.fpcLibPthAlbum1.TabIndex = 55
         '
         'fpcLibPthAlbum2
@@ -1441,15 +1545,15 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.fpcLibPthAlbum2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.fpcLibPthAlbum2.FieldCategory = MusicBeePlugin.Plugin.PathCategory.Standard
         Me.fpcLibPthAlbum2.FormattingEnabled = True
-        Me.fpcLibPthAlbum2.Location = New System.Drawing.Point(351, 361)
+        Me.fpcLibPthAlbum2.Location = New System.Drawing.Point(272, 416)
         Me.fpcLibPthAlbum2.Margin = New System.Windows.Forms.Padding(4)
         Me.fpcLibPthAlbum2.Name = "fpcLibPthAlbum2"
-        Me.fpcLibPthAlbum2.Size = New System.Drawing.Size(194, 24)
+        Me.fpcLibPthAlbum2.Size = New System.Drawing.Size(272, 24)
         Me.fpcLibPthAlbum2.TabIndex = 57
         '
         'btnLibPthAlbum1Sort
         '
-        Me.btnLibPthAlbum1Sort.Location = New System.Drawing.Point(553, 328)
+        Me.btnLibPthAlbum1Sort.Location = New System.Drawing.Point(552, 384)
         Me.btnLibPthAlbum1Sort.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthAlbum1Sort.Name = "btnLibPthAlbum1Sort"
         Me.btnLibPthAlbum1Sort.Size = New System.Drawing.Size(28, 28)
@@ -1460,7 +1564,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthAlbum2Sort
         '
-        Me.btnLibPthAlbum2Sort.Location = New System.Drawing.Point(553, 358)
+        Me.btnLibPthAlbum2Sort.Location = New System.Drawing.Point(552, 416)
         Me.btnLibPthAlbum2Sort.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthAlbum2Sort.Name = "btnLibPthAlbum2Sort"
         Me.btnLibPthAlbum2Sort.Size = New System.Drawing.Size(28, 28)
@@ -1471,21 +1575,21 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblLibPthLeaf
         '
-        Me.lblLibPthLeaf.AutoSize = True
-        Me.lblLibPthLeaf.Location = New System.Drawing.Point(13, 278)
+        Me.lblLibPthLeaf.Location = New System.Drawing.Point(16, 320)
         Me.lblLibPthLeaf.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthLeaf.Name = "lblLibPthLeaf"
-        Me.lblLibPthLeaf.Size = New System.Drawing.Size(40, 17)
+        Me.lblLibPthLeaf.Size = New System.Drawing.Size(224, 24)
         Me.lblLibPthLeaf.TabIndex = 48
         Me.lblLibPthLeaf.Text = "Leaf:"
+        Me.lblLibPthLeaf.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'radLibPthLeafAT
         '
         Me.radLibPthLeafAT.Checked = True
-        Me.radLibPthLeafAT.Location = New System.Drawing.Point(316, 274)
+        Me.radLibPthLeafAT.Location = New System.Drawing.Point(240, 320)
         Me.radLibPthLeafAT.Margin = New System.Windows.Forms.Padding(4)
         Me.radLibPthLeafAT.Name = "radLibPthLeafAT"
-        Me.radLibPthLeafAT.Size = New System.Drawing.Size(147, 25)
+        Me.radLibPthLeafAT.Size = New System.Drawing.Size(152, 24)
         Me.radLibPthLeafAT.TabIndex = 49
         Me.radLibPthLeafAT.TabStop = True
         Me.radLibPthLeafAT.Text = "Album → Tracks (AT)"
@@ -1493,42 +1597,54 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'radLibPthLeafT
         '
-        Me.radLibPthLeafT.Location = New System.Drawing.Point(469, 274)
+        Me.radLibPthLeafT.Location = New System.Drawing.Point(416, 320)
         Me.radLibPthLeafT.Margin = New System.Windows.Forms.Padding(4)
         Me.radLibPthLeafT.Name = "radLibPthLeafT"
-        Me.radLibPthLeafT.Size = New System.Drawing.Size(147, 25)
+        Me.radLibPthLeafT.Size = New System.Drawing.Size(147, 24)
         Me.radLibPthLeafT.TabIndex = 50
         Me.radLibPthLeafT.Text = "Flat Tracks (T)"
         Me.radLibPthLeafT.UseVisualStyleBackColor = True
         '
         'chkLibPthIncludeAllTracks
         '
-        Me.chkLibPthIncludeAllTracks.AutoSize = True
-        Me.chkLibPthIncludeAllTracks.Location = New System.Drawing.Point(316, 307)
+        Me.chkLibPthIncludeAllTracks.Location = New System.Drawing.Point(240, 352)
         Me.chkLibPthIncludeAllTracks.Margin = New System.Windows.Forms.Padding(4)
         Me.chkLibPthIncludeAllTracks.Name = "chkLibPthIncludeAllTracks"
-        Me.chkLibPthIncludeAllTracks.Size = New System.Drawing.Size(233, 21)
+        Me.chkLibPthIncludeAllTracks.Size = New System.Drawing.Size(304, 24)
         Me.chkLibPthIncludeAllTracks.TabIndex = 51
         Me.chkLibPthIncludeAllTracks.Text = "Include [All Tracks] at each level"
         Me.chkLibPthIncludeAllTracks.UseVisualStyleBackColor = True
         '
         'tabUPnPView
         '
+        Me.tabUPnPView.Controls.Add(Me.btnLibViwApply)
         Me.tabUPnPView.Controls.Add(Me.btnLibViwExpandAll)
+        Me.tabUPnPView.Controls.Add(Me.chkLibViwTopLevel)
+        Me.tabUPnPView.Controls.Add(Me.chkLibViwVisible)
         Me.tabUPnPView.Controls.Add(Me.btnLibViwCollapseAll)
         Me.tabUPnPView.Controls.Add(Me.btnLibViwFilter)
         Me.tabUPnPView.Controls.Add(Me.trvLibViwEndpoints)
         Me.tabUPnPView.Location = New System.Drawing.Point(4, 25)
         Me.tabUPnPView.Name = "tabUPnPView"
         Me.tabUPnPView.Padding = New System.Windows.Forms.Padding(3)
-        Me.tabUPnPView.Size = New System.Drawing.Size(694, 424)
+        Me.tabUPnPView.Size = New System.Drawing.Size(776, 491)
         Me.tabUPnPView.TabIndex = 1
         Me.tabUPnPView.Text = "View"
         Me.tabUPnPView.UseVisualStyleBackColor = True
         '
+        'btnLibViwApply
+        '
+        Me.btnLibViwApply.Location = New System.Drawing.Point(582, 451)
+        Me.btnLibViwApply.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnLibViwApply.Name = "btnLibViwApply"
+        Me.btnLibViwApply.Size = New System.Drawing.Size(100, 28)
+        Me.btnLibViwApply.TabIndex = 36
+        Me.btnLibViwApply.Text = "Apply"
+        Me.btnLibViwApply.UseVisualStyleBackColor = True
+        '
         'btnLibViwExpandAll
         '
-        Me.btnLibViwExpandAll.Location = New System.Drawing.Point(10, 389)
+        Me.btnLibViwExpandAll.Location = New System.Drawing.Point(8, 448)
         Me.btnLibViwExpandAll.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibViwExpandAll.Name = "btnLibViwExpandAll"
         Me.btnLibViwExpandAll.Size = New System.Drawing.Size(28, 28)
@@ -1536,9 +1652,33 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibViwExpandAll.Text = "Expand All"
         Me.btnLibViwExpandAll.UseVisualStyleBackColor = True
         '
+        'chkLibViwTopLevel
+        '
+        Me.chkLibViwTopLevel.AutoCheck = False
+        Me.chkLibViwTopLevel.Location = New System.Drawing.Point(438, 451)
+        Me.chkLibViwTopLevel.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibViwTopLevel.Name = "chkLibViwTopLevel"
+        Me.chkLibViwTopLevel.Size = New System.Drawing.Size(140, 28)
+        Me.chkLibViwTopLevel.TabIndex = 35
+        Me.chkLibViwTopLevel.Text = "Top level"
+        Me.chkLibViwTopLevel.ThreeState = True
+        Me.chkLibViwTopLevel.UseVisualStyleBackColor = True
+        '
+        'chkLibViwVisible
+        '
+        Me.chkLibViwVisible.AutoCheck = False
+        Me.chkLibViwVisible.Location = New System.Drawing.Point(294, 451)
+        Me.chkLibViwVisible.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkLibViwVisible.Name = "chkLibViwVisible"
+        Me.chkLibViwVisible.Size = New System.Drawing.Size(140, 28)
+        Me.chkLibViwVisible.TabIndex = 34
+        Me.chkLibViwVisible.Text = "Visible"
+        Me.chkLibViwVisible.ThreeState = True
+        Me.chkLibViwVisible.UseVisualStyleBackColor = True
+        '
         'btnLibViwCollapseAll
         '
-        Me.btnLibViwCollapseAll.Location = New System.Drawing.Point(46, 389)
+        Me.btnLibViwCollapseAll.Location = New System.Drawing.Point(44, 448)
         Me.btnLibViwCollapseAll.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibViwCollapseAll.Name = "btnLibViwCollapseAll"
         Me.btnLibViwCollapseAll.Size = New System.Drawing.Size(28, 28)
@@ -1549,7 +1689,7 @@ Partial Friend NotInheritable Class SettingsDialog
         'btnLibViwFilter
         '
         Me.btnLibViwFilter.Appearance = System.Windows.Forms.Appearance.Button
-        Me.btnLibViwFilter.Location = New System.Drawing.Point(82, 389)
+        Me.btnLibViwFilter.Location = New System.Drawing.Point(80, 448)
         Me.btnLibViwFilter.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibViwFilter.Name = "btnLibViwFilter"
         Me.btnLibViwFilter.Size = New System.Drawing.Size(28, 28)
@@ -1563,34 +1703,34 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.trvLibViwEndpoints.Location = New System.Drawing.Point(10, 9)
         Me.trvLibViwEndpoints.Margin = New System.Windows.Forms.Padding(4)
         Me.trvLibViwEndpoints.Name = "trvLibViwEndpoints"
-        Me.trvLibViwEndpoints.Size = New System.Drawing.Size(677, 376)
+        Me.trvLibViwEndpoints.Size = New System.Drawing.Size(677, 431)
         Me.trvLibViwEndpoints.TabIndex = 7
         '
         'btnLibPthTemplateNew
         '
-        Me.btnLibPthTemplateNew.Location = New System.Drawing.Point(281, 37)
+        Me.btnLibPthTemplateNew.Location = New System.Drawing.Point(360, 40)
         Me.btnLibPthTemplateNew.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthTemplateNew.Name = "btnLibPthTemplateNew"
         Me.btnLibPthTemplateNew.Size = New System.Drawing.Size(28, 28)
         Me.btnLibPthTemplateNew.TabIndex = 3
         Me.btnLibPthTemplateNew.TabStop = False
-        Me.btnLibPthTemplateNew.Text = "+"
+        Me.btnLibPthTemplateNew.Text = "A"
         Me.btnLibPthTemplateNew.UseVisualStyleBackColor = True
         '
         'btnLibPthTemplateDelete
         '
-        Me.btnLibPthTemplateDelete.Location = New System.Drawing.Point(281, 65)
+        Me.btnLibPthTemplateDelete.Location = New System.Drawing.Point(360, 104)
         Me.btnLibPthTemplateDelete.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthTemplateDelete.Name = "btnLibPthTemplateDelete"
         Me.btnLibPthTemplateDelete.Size = New System.Drawing.Size(28, 28)
         Me.btnLibPthTemplateDelete.TabIndex = 4
         Me.btnLibPthTemplateDelete.TabStop = False
-        Me.btnLibPthTemplateDelete.Text = "🗑"
+        Me.btnLibPthTemplateDelete.Text = "R"
         Me.btnLibPthTemplateDelete.UseVisualStyleBackColor = True
         '
         'btnLibPthTemplateUp
         '
-        Me.btnLibPthTemplateUp.Location = New System.Drawing.Point(281, 93)
+        Me.btnLibPthTemplateUp.Location = New System.Drawing.Point(360, 136)
         Me.btnLibPthTemplateUp.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthTemplateUp.Name = "btnLibPthTemplateUp"
         Me.btnLibPthTemplateUp.Size = New System.Drawing.Size(28, 28)
@@ -1601,7 +1741,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnLibPthTemplateDown
         '
-        Me.btnLibPthTemplateDown.Location = New System.Drawing.Point(281, 121)
+        Me.btnLibPthTemplateDown.Location = New System.Drawing.Point(360, 168)
         Me.btnLibPthTemplateDown.Margin = New System.Windows.Forms.Padding(4)
         Me.btnLibPthTemplateDown.Name = "btnLibPthTemplateDown"
         Me.btnLibPthTemplateDown.Size = New System.Drawing.Size(28, 28)
@@ -1610,253 +1750,630 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthTemplateDown.Text = "↓"
         Me.btnLibPthTemplateDown.UseVisualStyleBackColor = True
         '
+        'btnLibPthTemplateDuplicate
+        '
+        Me.btnLibPthTemplateDuplicate.Location = New System.Drawing.Point(360, 72)
+        Me.btnLibPthTemplateDuplicate.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnLibPthTemplateDuplicate.Name = "btnLibPthTemplateDuplicate"
+        Me.btnLibPthTemplateDuplicate.Size = New System.Drawing.Size(28, 28)
+        Me.btnLibPthTemplateDuplicate.TabIndex = 4
+        Me.btnLibPthTemplateDuplicate.TabStop = False
+        Me.btnLibPthTemplateDuplicate.Text = "D"
+        Me.btnLibPthTemplateDuplicate.UseVisualStyleBackColor = True
+        '
         'lstLibPthTemplate
         '
         Me.lstLibPthTemplate.FormattingEnabled = True
         Me.lstLibPthTemplate.IntegralHeight = False
         Me.lstLibPthTemplate.ItemHeight = 16
-        Me.lstLibPthTemplate.Location = New System.Drawing.Point(19, 37)
+        Me.lstLibPthTemplate.Location = New System.Drawing.Point(16, 40)
         Me.lstLibPthTemplate.Margin = New System.Windows.Forms.Padding(4)
         Me.lstLibPthTemplate.Name = "lstLibPthTemplate"
-        Me.lstLibPthTemplate.Size = New System.Drawing.Size(256, 356)
+        Me.lstLibPthTemplate.Size = New System.Drawing.Size(336, 488)
         Me.lstLibPthTemplate.TabIndex = 5
         '
         'lblLibPthTemplate
         '
-        Me.lblLibPthTemplate.AutoSize = True
-        Me.lblLibPthTemplate.Location = New System.Drawing.Point(19, 14)
+        Me.lblLibPthTemplate.Location = New System.Drawing.Point(16, 12)
         Me.lblLibPthTemplate.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblLibPthTemplate.Name = "lblLibPthTemplate"
-        Me.lblLibPthTemplate.Size = New System.Drawing.Size(71, 17)
+        Me.lblLibPthTemplate.Size = New System.Drawing.Size(294, 24)
         Me.lblLibPthTemplate.TabIndex = 7
         Me.lblLibPthTemplate.Text = "Template:"
-        Me.lblLibPthTemplate.Visible = False
-        '
-        'tabEncoders
-        '
-        Me.tabEncoders.Controls.Add(Me.lblEncIntro)
-        Me.tabEncoders.Controls.Add(Me.btnEncOpenFolder)
-        Me.tabEncoders.Controls.Add(Me.lvwEncVersions)
-        Me.tabEncoders.Location = New System.Drawing.Point(4, 25)
-        Me.tabEncoders.Margin = New System.Windows.Forms.Padding(4)
-        Me.tabEncoders.Name = "tabEncoders"
-        Me.tabEncoders.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabEncoders.Size = New System.Drawing.Size(1025, 474)
-        Me.tabEncoders.TabIndex = 5
-        Me.tabEncoders.Text = "Encoders"
-        Me.tabEncoders.UseVisualStyleBackColor = True
-        '
-        'lblEncIntro
-        '
-        Me.lblEncIntro.AutoSize = True
-        Me.lblEncIntro.Location = New System.Drawing.Point(8, 8)
-        Me.lblEncIntro.Name = "lblEncIntro"
-        Me.lblEncIntro.Size = New System.Drawing.Size(527, 17)
-        Me.lblEncIntro.TabIndex = 0
-        Me.lblEncIntro.Text = "The encoder programs MusicBee uses to convert a track, and the version of each:"
-        '
-        'btnEncOpenFolder
-        '
-        Me.btnEncOpenFolder.AutoSize = True
-        Me.btnEncOpenFolder.Location = New System.Drawing.Point(8, 440)
-        Me.btnEncOpenFolder.Name = "btnEncOpenFolder"
-        Me.btnEncOpenFolder.Size = New System.Drawing.Size(170, 27)
-        Me.btnEncOpenFolder.TabIndex = 1
-        Me.btnEncOpenFolder.Text = "Open encoders folder"
-        Me.btnEncOpenFolder.UseVisualStyleBackColor = True
-        '
-        'lvwEncVersions
-        '
-        Me.lvwEncVersions.Columns.AddRange(New System.Windows.Forms.ColumnHeader() {Me.colEncFormat, Me.colEncProgram, Me.colEncVersion, Me.colEncCurrent, Me.colEncDownload, Me.colEncBuild})
-        Me.lvwEncVersions.FullRowSelect = True
-        Me.lvwEncVersions.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable
-        Me.lvwEncVersions.HideSelection = False
-        Me.lvwEncVersions.Location = New System.Drawing.Point(8, 28)
-        Me.lvwEncVersions.MultiSelect = False
-        Me.lvwEncVersions.Name = "lvwEncVersions"
-        Me.lvwEncVersions.Size = New System.Drawing.Size(1010, 406)
-        Me.lvwEncVersions.TabIndex = 2
-        Me.lvwEncVersions.UseCompatibleStateImageBehavior = False
-        Me.lvwEncVersions.View = System.Windows.Forms.View.Details
-        '
-        'colEncFormat
-        '
-        Me.colEncFormat.Text = "Format"
-        Me.colEncFormat.Width = 130
-        '
-        'colEncProgram
-        '
-        Me.colEncProgram.Text = "Program"
-        Me.colEncProgram.Width = 170
-        '
-        'colEncVersion
-        '
-        Me.colEncVersion.Text = "Version"
-        Me.colEncVersion.Width = 190
-        '
-        'colEncCurrent
-        '
-        Me.colEncCurrent.Text = "Current"
-        Me.colEncCurrent.Width = 110
-        '
-        'colEncDownload
-        '
-        Me.colEncDownload.Text = "Download"
-        Me.colEncDownload.Width = 110
-        '
-        'colEncBuild
-        '
-        Me.colEncBuild.Text = "Build"
-        Me.colEncBuild.Width = 110
+        Me.lblLibPthTemplate.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'tabDebug
         '
-        Me.tabDebug.Controls.Add(Me.btnDbgTestEncoders)
-        Me.tabDebug.Controls.Add(Me.chkDbgInfo)
-        Me.tabDebug.Controls.Add(Me.chkDbgClearLogOnStartup)
-        Me.tabDebug.Controls.Add(Me.btnDbgView)
-        Me.tabDebug.Controls.Add(Me.btnDbgClearLog)
-        Me.tabDebug.Controls.Add(Me.btnDbgReadLastQuery)
-        Me.tabDebug.Controls.Add(Me.txtDbgXmlInput)
-        Me.tabDebug.Controls.Add(Me.btnDbgXmlRun)
-        Me.tabDebug.Controls.Add(Me.lblDbgXmlStatus)
-        Me.tabDebug.Controls.Add(Me.txtDbgXmlResults)
-        Me.tabDebug.Controls.Add(Me.btnDbgXmlFetchTags)
-        Me.tabDebug.Controls.Add(Me.txtDbgXmlTagsResult)
+        Me.tabDebug.Controls.Add(Me.tbcDebug)
         Me.tabDebug.Location = New System.Drawing.Point(4, 25)
         Me.tabDebug.Margin = New System.Windows.Forms.Padding(4)
         Me.tabDebug.Name = "tabDebug"
         Me.tabDebug.Padding = New System.Windows.Forms.Padding(4)
-        Me.tabDebug.Size = New System.Drawing.Size(1025, 474)
+        Me.tabDebug.Size = New System.Drawing.Size(1195, 600)
         Me.tabDebug.TabIndex = 4
         Me.tabDebug.Text = "Debug"
         Me.tabDebug.UseVisualStyleBackColor = True
         '
-        'btnDbgTestEncoders
+        'tbcDebug
         '
-        Me.btnDbgTestEncoders.Location = New System.Drawing.Point(620, 12)
-        Me.btnDbgTestEncoders.Margin = New System.Windows.Forms.Padding(4)
-        Me.btnDbgTestEncoders.Name = "btnDbgTestEncoders"
-        Me.btnDbgTestEncoders.Size = New System.Drawing.Size(180, 27)
-        Me.btnDbgTestEncoders.TabIndex = 209
-        Me.btnDbgTestEncoders.Text = "Test Encoders"
-        Me.btnDbgTestEncoders.UseVisualStyleBackColor = True
+        Me.tbcDebug.Controls.Add(Me.tabDbgLog)
+        Me.tbcDebug.Controls.Add(Me.tabDbgQry)
+        Me.tbcDebug.Controls.Add(Me.tabDbgDev)
+        Me.tbcDebug.Controls.Add(Me.tabDbgFmt)
+        Me.tbcDebug.Controls.Add(Me.tabDbgEnc)
+        Me.tbcDebug.Location = New System.Drawing.Point(16, 16)
+        Me.tbcDebug.Name = "tbcDebug"
+        Me.tbcDebug.SelectedIndex = 0
+        Me.tbcDebug.Size = New System.Drawing.Size(1168, 576)
+        Me.tbcDebug.TabIndex = 201
         '
-        'chkDbgInfo
+        'tabDbgLog
         '
-        Me.chkDbgInfo.AutoSize = True
-        Me.chkDbgInfo.Location = New System.Drawing.Point(12, 16)
-        Me.chkDbgInfo.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkDbgInfo.Name = "chkDbgInfo"
-        Me.chkDbgInfo.Size = New System.Drawing.Size(172, 21)
-        Me.chkDbgInfo.TabIndex = 13
-        Me.chkDbgInfo.Text = "Log debug information"
-        Me.chkDbgInfo.UseVisualStyleBackColor = True
+        Me.tabDbgLog.Controls.Add(Me.rdoDbgLogAll)
+        Me.tabDbgLog.Controls.Add(Me.rdoDbgLogQueries)
+        Me.tabDbgLog.Controls.Add(Me.rdoDbgLogErrors)
+        Me.tabDbgLog.Controls.Add(Me.lblDbgLogFilter)
+        Me.tabDbgLog.Controls.Add(Me.txtDbgLogFilter)
+        Me.tabDbgLog.Controls.Add(Me.lvwDbgLog)
+        Me.tabDbgLog.Controls.Add(Me.chkDbgLogInfo)
+        Me.tabDbgLog.Controls.Add(Me.chkDbgLogClearOnStartup)
+        Me.tabDbgLog.Controls.Add(Me.btnDbgLogView)
+        Me.tabDbgLog.Controls.Add(Me.btnDbgLogClear)
+        Me.tabDbgLog.Controls.Add(Me.btnDbgLogSave)
+        Me.tabDbgLog.Location = New System.Drawing.Point(4, 25)
+        Me.tabDbgLog.Name = "tabDbgLog"
+        Me.tabDbgLog.Size = New System.Drawing.Size(1160, 547)
+        Me.tabDbgLog.TabIndex = 0
+        Me.tabDbgLog.Text = "Log"
+        Me.tabDbgLog.UseVisualStyleBackColor = True
         '
-        'chkDbgClearLogOnStartup
+        'rdoDbgLogAll
         '
-        Me.chkDbgClearLogOnStartup.AutoSize = True
-        Me.chkDbgClearLogOnStartup.Location = New System.Drawing.Point(310, 16)
-        Me.chkDbgClearLogOnStartup.Margin = New System.Windows.Forms.Padding(4)
-        Me.chkDbgClearLogOnStartup.Name = "chkDbgClearLogOnStartup"
-        Me.chkDbgClearLogOnStartup.Size = New System.Drawing.Size(196, 21)
-        Me.chkDbgClearLogOnStartup.TabIndex = 14
-        Me.chkDbgClearLogOnStartup.Text = "Clear log on plugin startup"
-        Me.chkDbgClearLogOnStartup.UseVisualStyleBackColor = True
+        Me.rdoDbgLogAll.Checked = True
+        Me.rdoDbgLogAll.Location = New System.Drawing.Point(16, 16)
+        Me.rdoDbgLogAll.Name = "rdoDbgLogAll"
+        Me.rdoDbgLogAll.Size = New System.Drawing.Size(98, 24)
+        Me.rdoDbgLogAll.TabIndex = 0
+        Me.rdoDbgLogAll.TabStop = True
+        Me.rdoDbgLogAll.Text = "All"
+        Me.rdoDbgLogAll.UseVisualStyleBackColor = True
         '
-        'btnDbgView
+        'rdoDbgLogQueries
         '
-        Me.btnDbgView.Location = New System.Drawing.Point(914, 11)
-        Me.btnDbgView.Margin = New System.Windows.Forms.Padding(4)
-        Me.btnDbgView.Name = "btnDbgView"
-        Me.btnDbgView.Size = New System.Drawing.Size(100, 28)
-        Me.btnDbgView.TabIndex = 14
-        Me.btnDbgView.Text = "View"
-        Me.btnDbgView.UseVisualStyleBackColor = True
-        Me.btnDbgView.Visible = False
+        Me.rdoDbgLogQueries.Location = New System.Drawing.Point(120, 16)
+        Me.rdoDbgLogQueries.Name = "rdoDbgLogQueries"
+        Me.rdoDbgLogQueries.Size = New System.Drawing.Size(98, 24)
+        Me.rdoDbgLogQueries.TabIndex = 1
+        Me.rdoDbgLogQueries.Text = "Queries"
+        Me.rdoDbgLogQueries.UseVisualStyleBackColor = True
         '
-        'btnDbgClearLog
+        'rdoDbgLogErrors
         '
-        Me.btnDbgClearLog.Location = New System.Drawing.Point(807, 11)
-        Me.btnDbgClearLog.Name = "btnDbgClearLog"
-        Me.btnDbgClearLog.Size = New System.Drawing.Size(100, 28)
-        Me.btnDbgClearLog.TabIndex = 200
-        Me.btnDbgClearLog.Text = "Clear log"
-        Me.btnDbgClearLog.UseVisualStyleBackColor = True
+        Me.rdoDbgLogErrors.Location = New System.Drawing.Point(240, 16)
+        Me.rdoDbgLogErrors.Name = "rdoDbgLogErrors"
+        Me.rdoDbgLogErrors.Size = New System.Drawing.Size(110, 24)
+        Me.rdoDbgLogErrors.TabIndex = 2
+        Me.rdoDbgLogErrors.Text = "Errors"
+        Me.rdoDbgLogErrors.UseVisualStyleBackColor = True
         '
-        'btnDbgReadLastQuery
+        'lblDbgLogFilter
         '
-        Me.btnDbgReadLastQuery.Location = New System.Drawing.Point(12, 237)
-        Me.btnDbgReadLastQuery.Name = "btnDbgReadLastQuery"
-        Me.btnDbgReadLastQuery.Size = New System.Drawing.Size(150, 28)
-        Me.btnDbgReadLastQuery.TabIndex = 208
-        Me.btnDbgReadLastQuery.Text = "Read last query"
-        Me.btnDbgReadLastQuery.UseVisualStyleBackColor = True
+        Me.lblDbgLogFilter.Location = New System.Drawing.Point(352, 16)
+        Me.lblDbgLogFilter.Name = "lblDbgLogFilter"
+        Me.lblDbgLogFilter.Size = New System.Drawing.Size(84, 24)
+        Me.lblDbgLogFilter.TabIndex = 3
+        Me.lblDbgLogFilter.Text = "Filter"
+        Me.lblDbgLogFilter.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
-        'txtDbgXmlInput
+        'txtDbgLogFilter
         '
-        Me.txtDbgXmlInput.Font = New System.Drawing.Font("Consolas", 9.0!)
-        Me.txtDbgXmlInput.Location = New System.Drawing.Point(7, 48)
-        Me.txtDbgXmlInput.Multiline = True
-        Me.txtDbgXmlInput.Name = "txtDbgXmlInput"
-        Me.txtDbgXmlInput.ScrollBars = System.Windows.Forms.ScrollBars.Vertical
-        Me.txtDbgXmlInput.Size = New System.Drawing.Size(1007, 183)
-        Me.txtDbgXmlInput.TabIndex = 202
-        Me.txtDbgXmlInput.WordWrap = False
+        Me.txtDbgLogFilter.Location = New System.Drawing.Point(448, 16)
+        Me.txtDbgLogFilter.Name = "txtDbgLogFilter"
+        Me.txtDbgLogFilter.Size = New System.Drawing.Size(250, 22)
+        Me.txtDbgLogFilter.TabIndex = 4
         '
-        'btnDbgXmlRun
+        'lvwDbgLog
         '
-        Me.btnDbgXmlRun.Location = New System.Drawing.Point(168, 237)
-        Me.btnDbgXmlRun.Name = "btnDbgXmlRun"
-        Me.btnDbgXmlRun.Size = New System.Drawing.Size(150, 28)
-        Me.btnDbgXmlRun.TabIndex = 203
-        Me.btnDbgXmlRun.Text = "Run query"
-        Me.btnDbgXmlRun.UseVisualStyleBackColor = True
+        Me.lvwDbgLog.Columns.AddRange(New System.Windows.Forms.ColumnHeader() {Me.colDbgTime, Me.colDbgLevel, Me.colDbgEvent, Me.colDbgRequest, Me.colDbgDevice, Me.colDbgMessage})
+        Me.lvwDbgLog.FullRowSelect = True
+        Me.lvwDbgLog.HideSelection = False
+        Me.lvwDbgLog.Location = New System.Drawing.Point(16, 48)
+        Me.lvwDbgLog.Name = "lvwDbgLog"
+        Me.lvwDbgLog.ShowItemToolTips = True
+        Me.lvwDbgLog.Size = New System.Drawing.Size(1128, 448)
+        Me.lvwDbgLog.TabIndex = 5
+        Me.lvwDbgLog.UseCompatibleStateImageBehavior = False
+        Me.lvwDbgLog.View = System.Windows.Forms.View.Details
         '
-        'lblDbgXmlStatus
+        'colDbgTime
         '
-        Me.lblDbgXmlStatus.AutoSize = True
-        Me.lblDbgXmlStatus.Location = New System.Drawing.Point(140, 192)
-        Me.lblDbgXmlStatus.Name = "lblDbgXmlStatus"
-        Me.lblDbgXmlStatus.Size = New System.Drawing.Size(0, 17)
-        Me.lblDbgXmlStatus.TabIndex = 204
+        Me.colDbgTime.Text = "Time"
+        Me.colDbgTime.Width = 110
         '
-        'txtDbgXmlResults
+        'colDbgLevel
         '
-        Me.txtDbgXmlResults.Font = New System.Drawing.Font("Consolas", 9.0!)
-        Me.txtDbgXmlResults.Location = New System.Drawing.Point(12, 271)
-        Me.txtDbgXmlResults.Multiline = True
-        Me.txtDbgXmlResults.Name = "txtDbgXmlResults"
-        Me.txtDbgXmlResults.ReadOnly = True
-        Me.txtDbgXmlResults.ScrollBars = System.Windows.Forms.ScrollBars.Both
-        Me.txtDbgXmlResults.Size = New System.Drawing.Size(466, 196)
-        Me.txtDbgXmlResults.TabIndex = 205
-        Me.txtDbgXmlResults.WordWrap = False
+        Me.colDbgLevel.Text = "Level"
         '
-        'btnDbgXmlFetchTags
+        'colDbgEvent
         '
-        Me.btnDbgXmlFetchTags.Location = New System.Drawing.Point(484, 237)
-        Me.btnDbgXmlFetchTags.Name = "btnDbgXmlFetchTags"
-        Me.btnDbgXmlFetchTags.Size = New System.Drawing.Size(200, 28)
-        Me.btnDbgXmlFetchTags.TabIndex = 206
-        Me.btnDbgXmlFetchTags.Text = "Fetch tags for first 5"
-        Me.btnDbgXmlFetchTags.UseVisualStyleBackColor = True
+        Me.colDbgEvent.Text = "Event"
+        Me.colDbgEvent.Width = 180
         '
-        'txtDbgXmlTagsResult
+        'colDbgRequest
         '
-        Me.txtDbgXmlTagsResult.Font = New System.Drawing.Font("Consolas", 9.0!)
-        Me.txtDbgXmlTagsResult.Location = New System.Drawing.Point(484, 271)
-        Me.txtDbgXmlTagsResult.Multiline = True
-        Me.txtDbgXmlTagsResult.Name = "txtDbgXmlTagsResult"
-        Me.txtDbgXmlTagsResult.ReadOnly = True
-        Me.txtDbgXmlTagsResult.ScrollBars = System.Windows.Forms.ScrollBars.Both
-        Me.txtDbgXmlTagsResult.Size = New System.Drawing.Size(530, 196)
-        Me.txtDbgXmlTagsResult.TabIndex = 207
-        Me.txtDbgXmlTagsResult.WordWrap = False
+        Me.colDbgRequest.Text = "Request"
+        Me.colDbgRequest.Width = 70
+        '
+        'colDbgDevice
+        '
+        Me.colDbgDevice.Text = "Device"
+        Me.colDbgDevice.Width = 120
+        '
+        'colDbgMessage
+        '
+        Me.colDbgMessage.Text = "Message"
+        Me.colDbgMessage.Width = 430
+        '
+        'chkDbgLogInfo
+        '
+        Me.chkDbgLogInfo.Location = New System.Drawing.Point(16, 504)
+        Me.chkDbgLogInfo.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkDbgLogInfo.Name = "chkDbgLogInfo"
+        Me.chkDbgLogInfo.Size = New System.Drawing.Size(180, 28)
+        Me.chkDbgLogInfo.TabIndex = 13
+        Me.chkDbgLogInfo.Text = "Log debug information"
+        Me.chkDbgLogInfo.UseVisualStyleBackColor = True
+        '
+        'chkDbgLogClearOnStartup
+        '
+        Me.chkDbgLogClearOnStartup.Location = New System.Drawing.Point(200, 504)
+        Me.chkDbgLogClearOnStartup.Margin = New System.Windows.Forms.Padding(4)
+        Me.chkDbgLogClearOnStartup.Name = "chkDbgLogClearOnStartup"
+        Me.chkDbgLogClearOnStartup.Size = New System.Drawing.Size(400, 28)
+        Me.chkDbgLogClearOnStartup.TabIndex = 14
+        Me.chkDbgLogClearOnStartup.Text = "Clear log on plugin startup"
+        Me.chkDbgLogClearOnStartup.UseVisualStyleBackColor = True
+        '
+        'btnDbgLogView
+        '
+        Me.btnDbgLogView.Location = New System.Drawing.Point(1040, 504)
+        Me.btnDbgLogView.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDbgLogView.Name = "btnDbgLogView"
+        Me.btnDbgLogView.Size = New System.Drawing.Size(100, 28)
+        Me.btnDbgLogView.TabIndex = 14
+        Me.btnDbgLogView.Text = "View"
+        Me.btnDbgLogView.UseVisualStyleBackColor = True
+        Me.btnDbgLogView.Visible = False
+        '
+        'btnDbgLogClear
+        '
+        Me.btnDbgLogClear.Location = New System.Drawing.Point(936, 504)
+        Me.btnDbgLogClear.Name = "btnDbgLogClear"
+        Me.btnDbgLogClear.Size = New System.Drawing.Size(100, 28)
+        Me.btnDbgLogClear.TabIndex = 200
+        Me.btnDbgLogClear.Text = "Clear log"
+        Me.btnDbgLogClear.UseVisualStyleBackColor = True
+        '
+        'btnDbgLogSave
+        '
+        Me.btnDbgLogSave.Location = New System.Drawing.Point(776, 504)
+        Me.btnDbgLogSave.Name = "btnDbgLogSave"
+        Me.btnDbgLogSave.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgLogSave.TabIndex = 20
+        Me.btnDbgLogSave.Text = "Save diagnostics"
+        Me.btnDbgLogSave.UseVisualStyleBackColor = True
+        '
+        'tabDbgQry
+        '
+        Me.tabDbgQry.Controls.Add(Me.btnDbgQryReadLast)
+        Me.tabDbgQry.Controls.Add(Me.txtDbgQryInput)
+        Me.tabDbgQry.Controls.Add(Me.btnDbgQryRun)
+        Me.tabDbgQry.Controls.Add(Me.lblDbgQryStatus)
+        Me.tabDbgQry.Controls.Add(Me.txtDbgQryResults)
+        Me.tabDbgQry.Controls.Add(Me.txtDbgQryTagsResult)
+        Me.tabDbgQry.Location = New System.Drawing.Point(4, 25)
+        Me.tabDbgQry.Name = "tabDbgQry"
+        Me.tabDbgQry.Size = New System.Drawing.Size(1160, 547)
+        Me.tabDbgQry.TabIndex = 1
+        Me.tabDbgQry.Text = "Query"
+        Me.tabDbgQry.UseVisualStyleBackColor = True
+        '
+        'btnDbgQryReadLast
+        '
+        Me.btnDbgQryReadLast.Location = New System.Drawing.Point(16, 504)
+        Me.btnDbgQryReadLast.Name = "btnDbgQryReadLast"
+        Me.btnDbgQryReadLast.Size = New System.Drawing.Size(150, 28)
+        Me.btnDbgQryReadLast.TabIndex = 208
+        Me.btnDbgQryReadLast.Text = "Read Last"
+        Me.btnDbgQryReadLast.UseVisualStyleBackColor = True
+        '
+        'txtDbgQryInput
+        '
+        Me.txtDbgQryInput.Font = New System.Drawing.Font("Consolas", 9.0!)
+        Me.txtDbgQryInput.Location = New System.Drawing.Point(16, 16)
+        Me.txtDbgQryInput.Multiline = True
+        Me.txtDbgQryInput.Name = "txtDbgQryInput"
+        Me.txtDbgQryInput.ScrollBars = System.Windows.Forms.ScrollBars.Vertical
+        Me.txtDbgQryInput.Size = New System.Drawing.Size(1128, 160)
+        Me.txtDbgQryInput.TabIndex = 202
+        Me.txtDbgQryInput.WordWrap = False
+        '
+        'btnDbgQryRun
+        '
+        Me.btnDbgQryRun.Location = New System.Drawing.Point(176, 504)
+        Me.btnDbgQryRun.Name = "btnDbgQryRun"
+        Me.btnDbgQryRun.Size = New System.Drawing.Size(150, 28)
+        Me.btnDbgQryRun.TabIndex = 203
+        Me.btnDbgQryRun.Text = "Run"
+        Me.btnDbgQryRun.UseVisualStyleBackColor = True
+        '
+        'lblDbgQryStatus
+        '
+        Me.lblDbgQryStatus.Location = New System.Drawing.Point(344, 512)
+        Me.lblDbgQryStatus.Name = "lblDbgQryStatus"
+        Me.lblDbgQryStatus.Size = New System.Drawing.Size(632, 24)
+        Me.lblDbgQryStatus.TabIndex = 204
+        Me.lblDbgQryStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'txtDbgQryResults
+        '
+        Me.txtDbgQryResults.Font = New System.Drawing.Font("Consolas", 9.0!)
+        Me.txtDbgQryResults.Location = New System.Drawing.Point(16, 184)
+        Me.txtDbgQryResults.Multiline = True
+        Me.txtDbgQryResults.Name = "txtDbgQryResults"
+        Me.txtDbgQryResults.ReadOnly = True
+        Me.txtDbgQryResults.ScrollBars = System.Windows.Forms.ScrollBars.Both
+        Me.txtDbgQryResults.Size = New System.Drawing.Size(1128, 160)
+        Me.txtDbgQryResults.TabIndex = 205
+        Me.txtDbgQryResults.WordWrap = False
+        '
+        'txtDbgQryTagsResult
+        '
+        Me.txtDbgQryTagsResult.Font = New System.Drawing.Font("Consolas", 9.0!)
+        Me.txtDbgQryTagsResult.Location = New System.Drawing.Point(16, 352)
+        Me.txtDbgQryTagsResult.Multiline = True
+        Me.txtDbgQryTagsResult.Name = "txtDbgQryTagsResult"
+        Me.txtDbgQryTagsResult.ReadOnly = True
+        Me.txtDbgQryTagsResult.ScrollBars = System.Windows.Forms.ScrollBars.Both
+        Me.txtDbgQryTagsResult.Size = New System.Drawing.Size(1128, 144)
+        Me.txtDbgQryTagsResult.TabIndex = 207
+        Me.txtDbgQryTagsResult.WordWrap = False
+        '
+        'tabDbgDev
+        '
+        Me.tabDbgDev.Controls.Add(Me.btnDbgDevScan)
+        Me.tabDbgDev.Controls.Add(Me.btnDbgDevCreateProfile)
+        Me.tabDbgDev.Controls.Add(Me.btnDbgDevForget)
+        Me.tabDbgDev.Controls.Add(Me.btnDbgDevTest)
+        Me.tabDbgDev.Controls.Add(Me.lblDbgDevTestResult)
+        Me.tabDbgDev.Controls.Add(Me.lvwDbgDev)
+        Me.tabDbgDev.Controls.Add(Me.lblDbgDevHint)
+        Me.tabDbgDev.Location = New System.Drawing.Point(4, 25)
+        Me.tabDbgDev.Margin = New System.Windows.Forms.Padding(4)
+        Me.tabDbgDev.Name = "tabDbgDev"
+        Me.tabDbgDev.Padding = New System.Windows.Forms.Padding(4)
+        Me.tabDbgDev.Size = New System.Drawing.Size(1160, 547)
+        Me.tabDbgDev.TabIndex = 2
+        Me.tabDbgDev.Text = "Devices"
+        Me.tabDbgDev.UseVisualStyleBackColor = True
+        '
+        'btnDbgDevScan
+        '
+        Me.btnDbgDevScan.Location = New System.Drawing.Point(16, 504)
+        Me.btnDbgDevScan.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDbgDevScan.Name = "btnDbgDevScan"
+        Me.btnDbgDevScan.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgDevScan.TabIndex = 0
+        Me.btnDbgDevScan.Text = "Scan"
+        Me.btnDbgDevScan.UseVisualStyleBackColor = True
+        '
+        'btnDbgDevCreateProfile
+        '
+        Me.btnDbgDevCreateProfile.Location = New System.Drawing.Point(168, 504)
+        Me.btnDbgDevCreateProfile.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDbgDevCreateProfile.Name = "btnDbgDevCreateProfile"
+        Me.btnDbgDevCreateProfile.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgDevCreateProfile.TabIndex = 1
+        Me.btnDbgDevCreateProfile.Text = "Create Profile"
+        Me.btnDbgDevCreateProfile.UseVisualStyleBackColor = True
+        '
+        'btnDbgDevForget
+        '
+        Me.btnDbgDevForget.Location = New System.Drawing.Point(320, 504)
+        Me.btnDbgDevForget.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDbgDevForget.Name = "btnDbgDevForget"
+        Me.btnDbgDevForget.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgDevForget.TabIndex = 4
+        Me.btnDbgDevForget.Text = "Clear history"
+        Me.btnDbgDevForget.UseVisualStyleBackColor = True
+        '
+        'btnDbgDevTest
+        '
+        Me.btnDbgDevTest.Enabled = False
+        Me.btnDbgDevTest.Location = New System.Drawing.Point(472, 504)
+        Me.btnDbgDevTest.Name = "btnDbgDevTest"
+        Me.btnDbgDevTest.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgDevTest.TabIndex = 6
+        Me.btnDbgDevTest.Text = "Test"
+        Me.btnDbgDevTest.UseVisualStyleBackColor = True
+        '
+        'lblDbgDevTestResult
+        '
+        Me.lblDbgDevTestResult.AutoEllipsis = True
+        Me.lblDbgDevTestResult.Location = New System.Drawing.Point(624, 506)
+        Me.lblDbgDevTestResult.Name = "lblDbgDevTestResult"
+        Me.lblDbgDevTestResult.Size = New System.Drawing.Size(384, 24)
+        Me.lblDbgDevTestResult.TabIndex = 7
+        Me.lblDbgDevTestResult.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'lvwDbgDev
+        '
+        Me.lvwDbgDev.Columns.AddRange(New System.Windows.Forms.ColumnHeader() {Me.colDbgDevDevice, Me.colDbgDevType, Me.colDbgDevModel, Me.colDbgDevAddress, Me.colDbgDevProfile, Me.colDbgDevStatus, Me.colDbgDevStream, Me.colDbgDevNext})
+        Me.lvwDbgDev.FullRowSelect = True
+        Me.lvwDbgDev.HideSelection = False
+        Me.lvwDbgDev.Location = New System.Drawing.Point(16, 48)
+        Me.lvwDbgDev.Margin = New System.Windows.Forms.Padding(4)
+        Me.lvwDbgDev.MultiSelect = False
+        Me.lvwDbgDev.Name = "lvwDbgDev"
+        Me.lvwDbgDev.Size = New System.Drawing.Size(1128, 448)
+        Me.lvwDbgDev.TabIndex = 2
+        Me.lvwDbgDev.UseCompatibleStateImageBehavior = False
+        Me.lvwDbgDev.View = System.Windows.Forms.View.Details
+        '
+        'colDbgDevDevice
+        '
+        Me.colDbgDevDevice.Text = "Device"
+        Me.colDbgDevDevice.Width = 180
+        '
+        'colDbgDevType
+        '
+        Me.colDbgDevType.Text = "Type"
+        '
+        'colDbgDevModel
+        '
+        Me.colDbgDevModel.Text = "Model description"
+        Me.colDbgDevModel.Width = 180
+        '
+        'colDbgDevAddress
+        '
+        Me.colDbgDevAddress.Text = "IP address"
+        Me.colDbgDevAddress.Width = 105
+        '
+        'colDbgDevProfile
+        '
+        Me.colDbgDevProfile.Text = "Profile used"
+        Me.colDbgDevProfile.Width = 130
+        '
+        'colDbgDevStatus
+        '
+        Me.colDbgDevStatus.Text = "Status"
+        Me.colDbgDevStatus.Width = 75
+        '
+        'colDbgDevStream
+        '
+        Me.colDbgDevStream.Text = "Stream"
+        Me.colDbgDevStream.Width = 200
+        '
+        'colDbgDevNext
+        '
+        Me.colDbgDevNext.Text = "Next track"
+        Me.colDbgDevNext.Width = 160
+        '
+        'lblDbgDevHint
+        '
+        Me.lblDbgDevHint.Location = New System.Drawing.Point(16, 16)
+        Me.lblDbgDevHint.Margin = New System.Windows.Forms.Padding(4)
+        Me.lblDbgDevHint.Name = "lblDbgDevHint"
+        Me.lblDbgDevHint.Size = New System.Drawing.Size(988, 24)
+        Me.lblDbgDevHint.TabIndex = 3
+        Me.lblDbgDevHint.Text = "Players found on the network, and devices that browsed or played your library."
+        '
+        'tabDbgFmt
+        '
+        Me.tabDbgFmt.Controls.Add(Me.lblDbgFmtIntro)
+        Me.tabDbgFmt.Controls.Add(Me.lblDbgFmtDevice)
+        Me.tabDbgFmt.Controls.Add(Me.cboDbgFmtDevice)
+        Me.tabDbgFmt.Controls.Add(Me.btnDbgFmtTest)
+        Me.tabDbgFmt.Controls.Add(Me.btnDbgFmtCopy)
+        Me.tabDbgFmt.Controls.Add(Me.lvwDbgFmt)
+        Me.tabDbgFmt.Location = New System.Drawing.Point(4, 25)
+        Me.tabDbgFmt.Margin = New System.Windows.Forms.Padding(4)
+        Me.tabDbgFmt.Name = "tabDbgFmt"
+        Me.tabDbgFmt.Padding = New System.Windows.Forms.Padding(4)
+        Me.tabDbgFmt.Size = New System.Drawing.Size(1160, 547)
+        Me.tabDbgFmt.TabIndex = 4
+        Me.tabDbgFmt.Text = "Formats"
+        Me.tabDbgFmt.UseVisualStyleBackColor = True
+        '
+        'lblDbgFmtIntro
+        '
+        Me.lblDbgFmtIntro.Location = New System.Drawing.Point(448, 16)
+        Me.lblDbgFmtIntro.Name = "lblDbgFmtIntro"
+        Me.lblDbgFmtIntro.Size = New System.Drawing.Size(696, 24)
+        Me.lblDbgFmtIntro.TabIndex = 0
+        Me.lblDbgFmtIntro.Text = "Plays a test tone in each output format on the chosen player."
+        '
+        'lblDbgFmtDevice
+        '
+        Me.lblDbgFmtDevice.Location = New System.Drawing.Point(16, 16)
+        Me.lblDbgFmtDevice.Name = "lblDbgFmtDevice"
+        Me.lblDbgFmtDevice.Size = New System.Drawing.Size(96, 24)
+        Me.lblDbgFmtDevice.TabIndex = 5
+        Me.lblDbgFmtDevice.Text = "Player"
+        Me.lblDbgFmtDevice.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'cboDbgFmtDevice
+        '
+        Me.cboDbgFmtDevice.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
+        Me.cboDbgFmtDevice.FormattingEnabled = True
+        Me.cboDbgFmtDevice.Location = New System.Drawing.Point(112, 16)
+        Me.cboDbgFmtDevice.Name = "cboDbgFmtDevice"
+        Me.cboDbgFmtDevice.Size = New System.Drawing.Size(328, 24)
+        Me.cboDbgFmtDevice.TabIndex = 6
+        '
+        'btnDbgFmtTest
+        '
+        Me.btnDbgFmtTest.Enabled = False
+        Me.btnDbgFmtTest.Location = New System.Drawing.Point(16, 504)
+        Me.btnDbgFmtTest.Name = "btnDbgFmtTest"
+        Me.btnDbgFmtTest.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgFmtTest.TabIndex = 3
+        Me.btnDbgFmtTest.Text = "Test formats"
+        Me.btnDbgFmtTest.UseVisualStyleBackColor = True
+        '
+        'btnDbgFmtCopy
+        '
+        Me.btnDbgFmtCopy.Enabled = False
+        Me.btnDbgFmtCopy.Location = New System.Drawing.Point(168, 504)
+        Me.btnDbgFmtCopy.Name = "btnDbgFmtCopy"
+        Me.btnDbgFmtCopy.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgFmtCopy.TabIndex = 4
+        Me.btnDbgFmtCopy.Text = "Copy results"
+        Me.btnDbgFmtCopy.UseVisualStyleBackColor = True
+        '
+        'lvwDbgFmt
+        '
+        Me.lvwDbgFmt.Columns.AddRange(New System.Windows.Forms.ColumnHeader() {Me.colDbgFmtFormat, Me.colDbgFmtPlayed, Me.colDbgFmtDelay, Me.colDbgFmtNext, Me.colDbgFmtQuality})
+        Me.lvwDbgFmt.FullRowSelect = True
+        Me.lvwDbgFmt.HideSelection = False
+        Me.lvwDbgFmt.Location = New System.Drawing.Point(16, 48)
+        Me.lvwDbgFmt.Margin = New System.Windows.Forms.Padding(4)
+        Me.lvwDbgFmt.MultiSelect = False
+        Me.lvwDbgFmt.Name = "lvwDbgFmt"
+        Me.lvwDbgFmt.Size = New System.Drawing.Size(1128, 448)
+        Me.lvwDbgFmt.TabIndex = 2
+        Me.lvwDbgFmt.UseCompatibleStateImageBehavior = False
+        Me.lvwDbgFmt.View = System.Windows.Forms.View.Details
+        '
+        'colDbgFmtFormat
+        '
+        Me.colDbgFmtFormat.Text = "Output format"
+        Me.colDbgFmtFormat.Width = 260
+        '
+        'colDbgFmtPlayed
+        '
+        Me.colDbgFmtPlayed.Text = "Played"
+        Me.colDbgFmtPlayed.Width = 320
+        '
+        'colDbgFmtDelay
+        '
+        Me.colDbgFmtDelay.Text = "Delay"
+        Me.colDbgFmtDelay.Width = 70
+        '
+        'colDbgFmtNext
+        '
+        Me.colDbgFmtNext.Text = "Next track"
+        Me.colDbgFmtNext.Width = 90
+        '
+        'colDbgFmtQuality
+        '
+        Me.colDbgFmtQuality.Text = "Quality kept"
+        Me.colDbgFmtQuality.Width = 220
+        '
+        'tabDbgEnc
+        '
+        Me.tabDbgEnc.Controls.Add(Me.lblDbgEncIntro)
+        Me.tabDbgEnc.Controls.Add(Me.lblDbgEncTestResult)
+        Me.tabDbgEnc.Controls.Add(Me.btnDbgEncOpenFolder)
+        Me.tabDbgEnc.Controls.Add(Me.btnDbgEncTest)
+        Me.tabDbgEnc.Controls.Add(Me.lvwDbgEnc)
+        Me.tabDbgEnc.Location = New System.Drawing.Point(4, 25)
+        Me.tabDbgEnc.Margin = New System.Windows.Forms.Padding(4)
+        Me.tabDbgEnc.Name = "tabDbgEnc"
+        Me.tabDbgEnc.Padding = New System.Windows.Forms.Padding(4)
+        Me.tabDbgEnc.Size = New System.Drawing.Size(1160, 547)
+        Me.tabDbgEnc.TabIndex = 3
+        Me.tabDbgEnc.Text = "Encoders"
+        Me.tabDbgEnc.UseVisualStyleBackColor = True
+        '
+        'lblDbgEncIntro
+        '
+        Me.lblDbgEncIntro.Location = New System.Drawing.Point(16, 16)
+        Me.lblDbgEncIntro.Name = "lblDbgEncIntro"
+        Me.lblDbgEncIntro.Size = New System.Drawing.Size(988, 24)
+        Me.lblDbgEncIntro.TabIndex = 0
+        Me.lblDbgEncIntro.Text = "The encoder programs MusicBee uses to convert a track, and the version of each:"
+        '
+        'lblDbgEncTestResult
+        '
+        Me.lblDbgEncTestResult.Location = New System.Drawing.Point(320, 504)
+        Me.lblDbgEncTestResult.Name = "lblDbgEncTestResult"
+        Me.lblDbgEncTestResult.Size = New System.Drawing.Size(688, 24)
+        Me.lblDbgEncTestResult.TabIndex = 4
+        Me.lblDbgEncTestResult.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        '
+        'btnDbgEncOpenFolder
+        '
+        Me.btnDbgEncOpenFolder.Location = New System.Drawing.Point(16, 504)
+        Me.btnDbgEncOpenFolder.Name = "btnDbgEncOpenFolder"
+        Me.btnDbgEncOpenFolder.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgEncOpenFolder.TabIndex = 1
+        Me.btnDbgEncOpenFolder.Text = "Encoders folder"
+        Me.btnDbgEncOpenFolder.UseVisualStyleBackColor = True
+        '
+        'btnDbgEncTest
+        '
+        Me.btnDbgEncTest.Location = New System.Drawing.Point(168, 504)
+        Me.btnDbgEncTest.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnDbgEncTest.Name = "btnDbgEncTest"
+        Me.btnDbgEncTest.Size = New System.Drawing.Size(144, 28)
+        Me.btnDbgEncTest.TabIndex = 3
+        Me.btnDbgEncTest.Text = "Test Encoders"
+        Me.btnDbgEncTest.UseVisualStyleBackColor = True
+        '
+        'lvwDbgEnc
+        '
+        Me.lvwDbgEnc.Columns.AddRange(New System.Windows.Forms.ColumnHeader() {Me.colDbgEncFormat, Me.colDbgEncProgram, Me.colDbgEncVersion, Me.colDbgEncCurrent, Me.colDbgEncDownload, Me.colDbgEncBuild, Me.colDbgEncTest})
+        Me.lvwDbgEnc.FullRowSelect = True
+        Me.lvwDbgEnc.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable
+        Me.lvwDbgEnc.HideSelection = False
+        Me.lvwDbgEnc.Location = New System.Drawing.Point(16, 48)
+        Me.lvwDbgEnc.MultiSelect = False
+        Me.lvwDbgEnc.Name = "lvwDbgEnc"
+        Me.lvwDbgEnc.ShowItemToolTips = True
+        Me.lvwDbgEnc.Size = New System.Drawing.Size(1128, 448)
+        Me.lvwDbgEnc.TabIndex = 2
+        Me.lvwDbgEnc.UseCompatibleStateImageBehavior = False
+        Me.lvwDbgEnc.View = System.Windows.Forms.View.Details
+        '
+        'colDbgEncFormat
+        '
+        Me.colDbgEncFormat.Text = "Format"
+        Me.colDbgEncFormat.Width = 101
+        '
+        'colDbgEncProgram
+        '
+        Me.colDbgEncProgram.Text = "Program"
+        Me.colDbgEncProgram.Width = 127
+        '
+        'colDbgEncVersion
+        '
+        Me.colDbgEncVersion.Text = "Version"
+        Me.colDbgEncVersion.Width = 123
+        '
+        'colDbgEncCurrent
+        '
+        Me.colDbgEncCurrent.Text = "Current"
+        Me.colDbgEncCurrent.Width = 110
+        '
+        'colDbgEncDownload
+        '
+        Me.colDbgEncDownload.Text = "Download"
+        Me.colDbgEncDownload.Width = 110
+        '
+        'colDbgEncBuild
+        '
+        Me.colDbgEncBuild.Text = "Build"
+        Me.colDbgEncBuild.Width = 68
+        '
+        'colDbgEncTest
+        '
+        Me.colDbgEncTest.Text = "Test"
+        Me.colDbgEncTest.Width = 321
         '
         'btnSave
         '
-        Me.btnSave.Location = New System.Drawing.Point(761, 523)
+        Me.btnSave.Location = New System.Drawing.Point(928, 648)
         Me.btnSave.Margin = New System.Windows.Forms.Padding(4)
         Me.btnSave.Name = "btnSave"
         Me.btnSave.Size = New System.Drawing.Size(100, 28)
@@ -1864,9 +2381,29 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnSave.Text = "Save"
         Me.btnSave.UseVisualStyleBackColor = True
         '
+        'btnBackup
+        '
+        Me.btnBackup.Location = New System.Drawing.Point(712, 648)
+        Me.btnBackup.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnBackup.Name = "btnBackup"
+        Me.btnBackup.Size = New System.Drawing.Size(100, 28)
+        Me.btnBackup.TabIndex = 4
+        Me.btnBackup.Text = "Backup"
+        Me.btnBackup.UseVisualStyleBackColor = True
+        '
+        'btnRestore
+        '
+        Me.btnRestore.Location = New System.Drawing.Point(820, 648)
+        Me.btnRestore.Margin = New System.Windows.Forms.Padding(4)
+        Me.btnRestore.Name = "btnRestore"
+        Me.btnRestore.Size = New System.Drawing.Size(100, 28)
+        Me.btnRestore.TabIndex = 5
+        Me.btnRestore.Text = "Restore"
+        Me.btnRestore.UseVisualStyleBackColor = True
+        '
         'btnClose
         '
-        Me.btnClose.Location = New System.Drawing.Point(869, 523)
+        Me.btnClose.Location = New System.Drawing.Point(1036, 648)
         Me.btnClose.Margin = New System.Windows.Forms.Padding(4)
         Me.btnClose.Name = "btnClose"
         Me.btnClose.Size = New System.Drawing.Size(100, 28)
@@ -1876,7 +2413,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnHelp
         '
-        Me.btnHelp.Location = New System.Drawing.Point(1013, 523)
+        Me.btnHelp.Location = New System.Drawing.Point(1180, 648)
         Me.btnHelp.Margin = New System.Windows.Forms.Padding(4)
         Me.btnHelp.Name = "btnHelp"
         Me.btnHelp.Size = New System.Drawing.Size(28, 28)
@@ -1886,7 +2423,7 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'btnGithub
         '
-        Me.btnGithub.Location = New System.Drawing.Point(977, 523)
+        Me.btnGithub.Location = New System.Drawing.Point(1144, 648)
         Me.btnGithub.Margin = New System.Windows.Forms.Padding(4)
         Me.btnGithub.Name = "btnGithub"
         Me.btnGithub.Size = New System.Drawing.Size(28, 28)
@@ -1896,67 +2433,69 @@ Partial Friend NotInheritable Class SettingsDialog
         '
         'lblMaxConnectionsBadge
         '
-        Me.lblMaxConnectionsBadge.AutoSize = True
         Me.lblMaxConnectionsBadge.ForeColor = System.Drawing.Color.Red
-        Me.lblMaxConnectionsBadge.Location = New System.Drawing.Point(458, 529)
+        Me.lblMaxConnectionsBadge.Location = New System.Drawing.Point(454, 648)
         Me.lblMaxConnectionsBadge.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblMaxConnectionsBadge.Name = "lblMaxConnectionsBadge"
-        Me.lblMaxConnectionsBadge.Size = New System.Drawing.Size(90, 17)
+        Me.lblMaxConnectionsBadge.Size = New System.Drawing.Size(92, 24)
         Me.lblMaxConnectionsBadge.TabIndex = 3
         Me.lblMaxConnectionsBadge.Text = "⚠ Max Conn"
+        Me.lblMaxConnectionsBadge.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lblMaxConnectionsBadge.Visible = False
         '
         'lblRestartRequiredBadge
         '
-        Me.lblRestartRequiredBadge.AutoSize = True
         Me.lblRestartRequiredBadge.ForeColor = System.Drawing.Color.Red
-        Me.lblRestartRequiredBadge.Location = New System.Drawing.Point(556, 529)
+        Me.lblRestartRequiredBadge.Location = New System.Drawing.Point(552, 648)
         Me.lblRestartRequiredBadge.Margin = New System.Windows.Forms.Padding(4, 0, 4, 0)
         Me.lblRestartRequiredBadge.Name = "lblRestartRequiredBadge"
-        Me.lblRestartRequiredBadge.Size = New System.Drawing.Size(136, 17)
+        Me.lblRestartRequiredBadge.Size = New System.Drawing.Size(199, 24)
         Me.lblRestartRequiredBadge.TabIndex = 4
         Me.lblRestartRequiredBadge.Text = "⚠ Restart Required"
+        Me.lblRestartRequiredBadge.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lblRestartRequiredBadge.Visible = False
         '
         'lblUpdateAvailable
         '
-        Me.lblUpdateAvailable.AutoSize = True
         Me.lblUpdateAvailable.ForeColor = System.Drawing.Color.FromArgb(CType(CType(90, Byte), Integer), CType(CType(79, Byte), Integer), CType(CType(255, Byte), Integer))
-        Me.lblUpdateAvailable.Location = New System.Drawing.Point(20, 529)
+        Me.lblUpdateAvailable.Location = New System.Drawing.Point(16, 648)
         Me.lblUpdateAvailable.Name = "lblUpdateAvailable"
-        Me.lblUpdateAvailable.Size = New System.Drawing.Size(149, 17)
+        Me.lblUpdateAvailable.Size = New System.Drawing.Size(230, 24)
         Me.lblUpdateAvailable.TabIndex = 30
         Me.lblUpdateAvailable.Text = "New version available:"
+        Me.lblUpdateAvailable.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lblUpdateAvailable.Visible = False
         '
         'lnkUpdateWhatsNew
         '
-        Me.lnkUpdateWhatsNew.AutoSize = True
-        Me.lnkUpdateWhatsNew.Location = New System.Drawing.Point(187, 529)
+        Me.lnkUpdateWhatsNew.Location = New System.Drawing.Point(252, 648)
         Me.lnkUpdateWhatsNew.Name = "lnkUpdateWhatsNew"
-        Me.lnkUpdateWhatsNew.Size = New System.Drawing.Size(80, 17)
+        Me.lnkUpdateWhatsNew.Size = New System.Drawing.Size(100, 24)
         Me.lnkUpdateWhatsNew.TabIndex = 31
         Me.lnkUpdateWhatsNew.TabStop = True
         Me.lnkUpdateWhatsNew.Text = "What's new"
+        Me.lnkUpdateWhatsNew.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lnkUpdateWhatsNew.Visible = False
         '
         'lnkUpdateDownload
         '
-        Me.lnkUpdateDownload.AutoSize = True
-        Me.lnkUpdateDownload.Location = New System.Drawing.Point(286, 529)
+        Me.lnkUpdateDownload.Location = New System.Drawing.Point(358, 648)
         Me.lnkUpdateDownload.Name = "lnkUpdateDownload"
-        Me.lnkUpdateDownload.Size = New System.Drawing.Size(70, 17)
+        Me.lnkUpdateDownload.Size = New System.Drawing.Size(90, 24)
         Me.lnkUpdateDownload.TabIndex = 32
         Me.lnkUpdateDownload.TabStop = True
         Me.lnkUpdateDownload.Text = "Download"
+        Me.lnkUpdateDownload.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.lnkUpdateDownload.Visible = False
         '
         'SettingsDialog
         '
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None
-        Me.ClientSize = New System.Drawing.Size(1070, 566)
+        Me.ClientSize = New System.Drawing.Size(1227, 690)
         Me.Controls.Add(Me.tbcMain)
         Me.Controls.Add(Me.btnSave)
+        Me.Controls.Add(Me.btnBackup)
+        Me.Controls.Add(Me.btnRestore)
         Me.Controls.Add(Me.btnClose)
         Me.Controls.Add(Me.btnHelp)
         Me.Controls.Add(Me.btnGithub)
@@ -1976,33 +2515,32 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabGeneral.ResumeLayout(False)
         Me.tabGeneral.PerformLayout()
         CType(Me.numSrvMaxConnections, System.ComponentModel.ISupportInitialize).EndInit()
-        Me.tabStats.ResumeLayout(False)
-        Me.tabStats.PerformLayout()
         Me.tabPlayback.ResumeLayout(False)
-        Me.tabPlayback.PerformLayout()
         Me.tabProfiles.ResumeLayout(False)
-        Me.tabProfiles.PerformLayout()
         Me.tbcProfiles.ResumeLayout(False)
         Me.tabDevice.ResumeLayout(False)
         Me.tabDevice.PerformLayout()
         Me.tabTranscoding.ResumeLayout(False)
-        Me.tabTranscoding.PerformLayout()
         Me.tabAdvanced.ResumeLayout(False)
-        Me.tabAdvanced.PerformLayout()
+        Me.tabLibrary.ResumeLayout(False)
+        Me.tbcLibrary.ResumeLayout(False)
         Me.tabLibraryGeneral.ResumeLayout(False)
         Me.tabLibraryGeneral.PerformLayout()
         Me.tabLibraryPaths.ResumeLayout(False)
-        Me.tabLibraryPaths.PerformLayout()
         Me.tbcLibraryPaths.ResumeLayout(False)
         Me.tabUPnPPaths.ResumeLayout(False)
         Me.tabUPnPPaths.PerformLayout()
         Me.tabUPnPView.ResumeLayout(False)
-        Me.tabEncoders.ResumeLayout(False)
-        Me.tabEncoders.PerformLayout()
         Me.tabDebug.ResumeLayout(False)
-        Me.tabDebug.PerformLayout()
+        Me.tbcDebug.ResumeLayout(False)
+        Me.tabDbgLog.ResumeLayout(False)
+        Me.tabDbgLog.PerformLayout()
+        Me.tabDbgQry.ResumeLayout(False)
+        Me.tabDbgQry.PerformLayout()
+        Me.tabDbgDev.ResumeLayout(False)
+        Me.tabDbgFmt.ResumeLayout(False)
+        Me.tabDbgEnc.ResumeLayout(False)
         Me.ResumeLayout(False)
-        Me.PerformLayout()
 
     End Sub
 
@@ -2012,33 +2550,81 @@ Partial Friend NotInheritable Class SettingsDialog
     Private tabPlayback As System.Windows.Forms.TabPage
     Private tabProfiles As System.Windows.Forms.TabPage
     Private tabLibraryGeneral As System.Windows.Forms.TabPage
+    Private tabLibrary As System.Windows.Forms.TabPage
+    Private tbcLibrary As System.Windows.Forms.TabControl
     Private tabLibraryPaths As System.Windows.Forms.TabPage
     Private tabDebug As System.Windows.Forms.TabPage
-    Private tabEncoders As System.Windows.Forms.TabPage
-    Private tabStats As System.Windows.Forms.TabPage
-    Private lblStatServer As System.Windows.Forms.Label
-    Private lblStatRenderer As System.Windows.Forms.Label
-    Private lblEncIntro As System.Windows.Forms.Label
-    Private WithEvents btnEncOpenFolder As System.Windows.Forms.Button
-    Private lvwEncVersions As System.Windows.Forms.ListView
-    Private colEncFormat As System.Windows.Forms.ColumnHeader
-    Private colEncProgram As System.Windows.Forms.ColumnHeader
-    Private colEncVersion As System.Windows.Forms.ColumnHeader
-    Private colEncCurrent As System.Windows.Forms.ColumnHeader
-    Private colEncDownload As System.Windows.Forms.ColumnHeader
-    Private colEncBuild As System.Windows.Forms.ColumnHeader
-    Private WithEvents btnDbgClearLog As System.Windows.Forms.Button
-    Private WithEvents btnDbgReadLastQuery As System.Windows.Forms.Button
-    Private txtDbgXmlInput As System.Windows.Forms.TextBox
-    Private WithEvents btnDbgXmlRun As System.Windows.Forms.Button
-    Private lblDbgXmlStatus As System.Windows.Forms.Label
-    Private txtDbgXmlResults As System.Windows.Forms.TextBox
-    Private WithEvents btnDbgXmlFetchTags As System.Windows.Forms.Button
-    Private txtDbgXmlTagsResult As System.Windows.Forms.TextBox
+    Private tbcDebug As System.Windows.Forms.TabControl
+    Private tabDbgQry As System.Windows.Forms.TabPage
+    Private tabDbgLog As System.Windows.Forms.TabPage
+    Private lblGenTheme As System.Windows.Forms.Label
+    Private cboGenTheme As System.Windows.Forms.ComboBox
+    Private lblGenThemeHint As System.Windows.Forms.Label
+    Private lvwDbgLog As System.Windows.Forms.ListView
+    Private lblDbgLogFilter As System.Windows.Forms.Label
+    Private txtDbgLogFilter As System.Windows.Forms.TextBox
+    Private rdoDbgLogAll As System.Windows.Forms.RadioButton
+    Private rdoDbgLogQueries As System.Windows.Forms.RadioButton
+    Private rdoDbgLogErrors As System.Windows.Forms.RadioButton
+    Private colDbgTime As System.Windows.Forms.ColumnHeader
+    Private colDbgLevel As System.Windows.Forms.ColumnHeader
+    Private colDbgEvent As System.Windows.Forms.ColumnHeader
+    Private colDbgRequest As System.Windows.Forms.ColumnHeader
+    Private colDbgDevice As System.Windows.Forms.ColumnHeader
+    Private colDbgMessage As System.Windows.Forms.ColumnHeader
+    Private tabDbgEnc As System.Windows.Forms.TabPage
+    Private tabDbgFmt As System.Windows.Forms.TabPage
+    Private lblDbgFmtIntro As System.Windows.Forms.Label
+    Private lblDbgFmtDevice As System.Windows.Forms.Label
+    Private cboDbgFmtDevice As System.Windows.Forms.ComboBox
+    Private btnDbgFmtTest As System.Windows.Forms.Button
+    Private btnDbgFmtCopy As System.Windows.Forms.Button
+    Private lvwDbgFmt As System.Windows.Forms.ListView
+    Private colDbgFmtFormat As System.Windows.Forms.ColumnHeader
+    Private colDbgFmtPlayed As System.Windows.Forms.ColumnHeader
+    Private colDbgFmtDelay As System.Windows.Forms.ColumnHeader
+    Private colDbgFmtNext As System.Windows.Forms.ColumnHeader
+    Private colDbgFmtQuality As System.Windows.Forms.ColumnHeader
+    Private lblDbgEncIntro As System.Windows.Forms.Label
+    Private WithEvents btnDbgEncOpenFolder As System.Windows.Forms.Button
+    Private lvwDbgEnc As System.Windows.Forms.ListView
+    Private colDbgEncFormat As System.Windows.Forms.ColumnHeader
+    Private colDbgEncProgram As System.Windows.Forms.ColumnHeader
+    Private colDbgEncVersion As System.Windows.Forms.ColumnHeader
+    Private colDbgEncCurrent As System.Windows.Forms.ColumnHeader
+    Private colDbgEncDownload As System.Windows.Forms.ColumnHeader
+    Private colDbgEncBuild As System.Windows.Forms.ColumnHeader
+    Private colDbgEncTest As System.Windows.Forms.ColumnHeader
+    Private lblDbgEncTestResult As System.Windows.Forms.Label
+    Private lblDevAppliesTo As System.Windows.Forms.Label
+    Private btnDbgDevTest As System.Windows.Forms.Button
+    Private btnDbgLogSave As System.Windows.Forms.Button
+    Private lblDbgDevTestResult As System.Windows.Forms.Label
+    Private WithEvents btnDbgLogClear As System.Windows.Forms.Button
+    Private WithEvents btnDbgQryReadLast As System.Windows.Forms.Button
+    Private txtDbgQryInput As System.Windows.Forms.TextBox
+    Private WithEvents btnDbgQryRun As System.Windows.Forms.Button
+    Private lblDbgQryStatus As System.Windows.Forms.Label
+    Private txtDbgQryResults As System.Windows.Forms.TextBox
+    Private txtDbgQryTagsResult As System.Windows.Forms.TextBox
     Private tbcProfiles As System.Windows.Forms.TabControl
     Private tabDevice As System.Windows.Forms.TabPage
     Private tabTranscoding As System.Windows.Forms.TabPage
     Private tabAdvanced As System.Windows.Forms.TabPage
+    Private tabDbgDev As System.Windows.Forms.TabPage
+    Private btnDbgDevScan As System.Windows.Forms.Button
+    Private btnDbgDevCreateProfile As System.Windows.Forms.Button
+    Private btnDbgDevForget As System.Windows.Forms.Button
+    Private colDbgDevType As System.Windows.Forms.ColumnHeader
+    Private colDbgDevStream As System.Windows.Forms.ColumnHeader
+    Private colDbgDevNext As System.Windows.Forms.ColumnHeader
+    Private lvwDbgDev As System.Windows.Forms.ListView
+    Private colDbgDevDevice As System.Windows.Forms.ColumnHeader
+    Private colDbgDevAddress As System.Windows.Forms.ColumnHeader
+    Private colDbgDevModel As System.Windows.Forms.ColumnHeader
+    Private colDbgDevProfile As System.Windows.Forms.ColumnHeader
+    Private colDbgDevStatus As System.Windows.Forms.ColumnHeader
+    Private lblDbgDevHint As System.Windows.Forms.Label
     Private lblSrvSettings As System.Windows.Forms.Label
     Private lblSrvName As System.Windows.Forms.Label
     Private txtSrvName As System.Windows.Forms.TextBox
@@ -2048,8 +2634,6 @@ Partial Friend NotInheritable Class SettingsDialog
     Private txtSrvPort As System.Windows.Forms.TextBox
     Private lblSrvMaxConnections As System.Windows.Forms.Label
     Private numSrvMaxConnections As System.Windows.Forms.NumericUpDown
-    Private chkLibOptSubmitPlayStats As System.Windows.Forms.CheckBox
-    Private chkLibOptNoScrobble As System.Windows.Forms.CheckBox
     Private lblLibOptFilterPrefix As System.Windows.Forms.Label
     Private txtLibOptFilterPrefix As System.Windows.Forms.TextBox
     Private lblLibOptHierFields As System.Windows.Forms.Label
@@ -2068,9 +2652,14 @@ Partial Friend NotInheritable Class SettingsDialog
     Private btnLibPthTemplateDelete As System.Windows.Forms.Button
     ' Device Profiles tab - left column
     Private lblDevStreamingProfiles As System.Windows.Forms.Label
-    Private lstDevStreamingProfiles As System.Windows.Forms.ListBox
+    Private tvwDevProfiles As System.Windows.Forms.TreeView
+    Private lblDevCategory As System.Windows.Forms.Label
+    Private cboDevCategory As System.Windows.Forms.ComboBox
+    Private lblDevSubCategory As System.Windows.Forms.Label
+    Private cboDevSubCategory As System.Windows.Forms.ComboBox
     Private btnDevAddProfile As System.Windows.Forms.Button
     Private btnDevRemoveProfile As System.Windows.Forms.Button
+    Private btnDevDuplicateProfile As System.Windows.Forms.Button
     ' Device Profiles / Device sub-tab
     Private lblDevProfileName As System.Windows.Forms.Label
     Private txtDevProfileName As System.Windows.Forms.TextBox
@@ -2104,10 +2693,13 @@ Partial Friend NotInheritable Class SettingsDialog
     Private lblDevProblems As System.Windows.Forms.Label
     Private chkDevDoNotUseRawPcm As System.Windows.Forms.CheckBox
     Private chkDevForceLittleEndianPcm As System.Windows.Forms.CheckBox
+    Private chkDevForceMp3Mime As System.Windows.Forms.CheckBox
     Private lblDevContentLength As System.Windows.Forms.Label
     Private cboDevContentLength As System.Windows.Forms.ComboBox
     ' Form-level
     Private btnSave As System.Windows.Forms.Button
+    Private btnBackup As System.Windows.Forms.Button
+    Private btnRestore As System.Windows.Forms.Button
     Private btnClose As System.Windows.Forms.Button
     Private btnHelp As System.Windows.Forms.Button
     Private btnGithub As System.Windows.Forms.Button
@@ -2116,9 +2708,9 @@ Partial Friend NotInheritable Class SettingsDialog
     Private lblUpdateAvailable As System.Windows.Forms.Label
     Private WithEvents lnkUpdateWhatsNew As System.Windows.Forms.LinkLabel
     Private WithEvents lnkUpdateDownload As System.Windows.Forms.LinkLabel
-    Private WithEvents chkDbgInfo As CheckBox
-    Private WithEvents chkDbgClearLogOnStartup As CheckBox
-    Private WithEvents btnDbgView As Button
+    Private WithEvents chkDbgLogInfo As CheckBox
+    Private WithEvents chkDbgLogClearOnStartup As CheckBox
+    Private WithEvents btnDbgLogView As Button
     Friend WithEvents tbcLibraryPaths As TabControl
     Friend WithEvents tabUPnPPaths As TabPage
     Private WithEvents lblLibPthName As Label
@@ -2129,8 +2721,10 @@ Partial Friend NotInheritable Class SettingsDialog
     Private WithEvents btnLibPthRemove As Button
     Private WithEvents btnLibPthUp As Button
     Private WithEvents btnLibPthDown As Button
+    Private btnLibPthDuplicate As System.Windows.Forms.Button
     Private WithEvents btnLibPthTemplateUp As Button
     Private WithEvents btnLibPthTemplateDown As Button
+    Private btnLibPthTemplateDuplicate As System.Windows.Forms.Button
     Private WithEvents lblLibPthHierarchy As Label
     Private WithEvents fpcLibPthField1 As Plugin.FieldPickerCombo
     Private WithEvents fpcLibPthField2 As Plugin.FieldPickerCombo
@@ -2157,7 +2751,6 @@ Partial Friend NotInheritable Class SettingsDialog
     Private WithEvents trvLibViwEndpoints As TreeView
     Private WithEvents chkSrvEnableBrowse As CheckBox
     Private WithEvents chkEnableMediaRenderer As CheckBox
-    Private WithEvents chkRendererNoScrobble As CheckBox
     Private WithEvents chkEnableController As CheckBox
     Private WithEvents chkPbkContinuousStream As CheckBox
     Private WithEvents lblPbkContinuousStream As Label
@@ -2170,5 +2763,8 @@ Partial Friend NotInheritable Class SettingsDialog
     Private WithEvents chkLibViwVisible As CheckBox
     Private WithEvents chkLibViwTopLevel As CheckBox
     Private WithEvents btnLibViwApply As Button
-    Private WithEvents btnDbgTestEncoders As Button
+    Private WithEvents btnDbgEncTest As Button
+    Private WithEvents chkRendererNoScrobble As CheckBox
+    Private WithEvents chkLibOptSubmitPlayStats As CheckBox
+    Private WithEvents chkLibOptNoScrobble As CheckBox
 End Class

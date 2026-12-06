@@ -371,7 +371,7 @@ Partial Public Class Plugin
                 ' One-shot probe: dump every MetaDataIndex slot with its name + value for
                 ' the first radio entry so we can see which slot MusicBee fills with the
                 ' radio "folder" (or whatever organisational field we want to map). Writes
-                ' unconditionally to RadioProbe.txt next to UpnpErrorLog.dat.
+                ' unconditionally to RadioProbe.txt next to the log.
                 If Not radioTagsProbed Then
                     radioTagsProbed = True
                     Try
@@ -491,7 +491,7 @@ Partial Public Class Plugin
             ' One-shot diagnostic probe - dump the first subscription's tuple positions and
             ' the first episode's tuple positions so we can verify (and if needed correct)
             ' the PodcastSub*Idx / PodcastEpisode*Idx guesses. Fires once per plugin load.
-            ' Writes directly to PodcastProbe.txt next to UpnpErrorLog.dat, bypassing the
+            ' Writes directly to PodcastProbe.txt next to the log, bypassing the
             ' Settings.LogDebugInfo gate so the user doesn't have to enable verbose logging
             ' just to read out the tuple layout.
             If Not podcastTupleProbed Then
@@ -1030,21 +1030,11 @@ Partial Public Class Plugin
                 Next
                 If Not allMatch Then Exit For
                 result.Add(e0)
-                ' Stop at the FIRST level where any path would terminate at the next step,
-                ' because we still need at least one remaining hierarchy entry OR a leaf
-                ' rendering per path for the divergence to be meaningful. Continue past
-                ' that point and the "divergence" is just identical leaf renderings.
             Next
-            ' If the shared prefix consumes ALL of every path, there's no divergence to
-            ' show - the paths are functionally identical. Treat as no merge: caller
-            ' falls back to wrap and the user sees duplicate labels (a UI signal that
-            ' their template has redundant paths).
-            For Each p As BrowsePath In paths
-                If p.Hierarchy.Length <= result.Count Then
-                    result.Clear()
-                    Exit For
-                End If
-            Next
+            ' A path may be the whole start of a longer one: past the prefix it goes straight to
+            ' its leaf. But when every path ends here on the same kind of leaf, their branches
+            ' would carry the same name, so they are left unmerged.
+            If paths.All(Function(p) p.Hierarchy.Length <= result.Count AndAlso p.Leaf = paths(0).Leaf) Then result.Clear()
             Return result
         End Function
 
@@ -2881,7 +2871,18 @@ Partial Public Class Plugin
                     filters.RemoveAt(fi)
                 End If
             Next
-            If multiPath AndAlso filters.Count = 0 AndAlso pathIndex < 0 AndAlso groupIndex < 0 Then
+            Dim atRoot As Boolean = (multiPath AndAlso filters.Count = 0 AndAlso pathIndex < 0 AndAlso groupIndex < 0)
+            If atRoot Then
+                Dim only As List(Of LazyRootEntry) = BuildLazyRootEntries(binding.Paths)
+                ' All the paths merged into one group: a folder holding that group alone would be
+                ' a pointless step, so the group's first level is listed right here.
+                If only.Count = 1 AndAlso only(0).IsMerged Then
+                    groupIndex = 0
+                    objectId = idPrefix & ":_g=0"
+                    atRoot = False
+                End If
+            End If
+            If atRoot Then
                 ' Root of a multi-path endpoint: list its merged root entries (singletons +
                 ' first-field-merged groups), in BuildLazyRootEntries order.
                 Dim entries As List(Of LazyRootEntry) = BuildLazyRootEntries(binding.Paths)
@@ -3568,7 +3569,7 @@ Partial Public Class Plugin
         End Function
 
         ' Logged wrapper for Library_QueryFilesEx in lazy code paths. Writes the verbatim
-        ' query (smart-playlist XML or "domain=…" string) to UpnpErrorLog.dat - gated by
+        ' query (smart-playlist XML or "domain=…" string) to the log - gated by
         ' Settings.LogDebugInfo - along with the result count. Tag is "LazyQuery" so the
         ' Read-last-query button on the Debug tab can grep for it.
         Private Shared Function LazyQueryFilesEx(query As String, ByRef urls() As String, context As String) As Boolean
@@ -5337,7 +5338,15 @@ Partial Public Class Plugin
         '    End Select
         'End Function
 
+        Private Function IsMimeAdvertised(mime As String) As Boolean
+            Return SupportedMimeTypes IsNot Nothing AndAlso SupportedMimeTypes.Any(Function(supported) supported.StartsWith(mime, StringComparison.OrdinalIgnoreCase))
+        End Function
+
         Private Function GetMime(codec As FileCodec, bitDepth As Integer) As String
+            ' Profile option: name MP3 "audio/mp3", unless the device lists the standard "audio/mpeg" and not that.
+            If codec = FileCodec.Mp3 AndAlso streamingProfile.ForceMp3Mime AndAlso (IsMimeAdvertised("audio/mp3") OrElse Not IsMimeAdvertised("audio/mpeg")) Then
+                Return "audio/mp3"
+            End If
             Dim mimes() As String = GetMimes(codec)
             If codec = FileCodec.Pcm Then
                 mimes = New String() {mimes(If(bitDepth <> 24, 0, 1))}
@@ -5356,6 +5365,12 @@ Partial Public Class Plugin
                     Next index2
                 Next index
                 Select Case codec
+                    Case FileCodec.Mp3
+                        ' MP3 and FLAC count as playable even when a device's list omits them (F34), so they
+                        ' need a name here too: it also forms the extension of the stream's address.
+                        Return "audio/mpeg"
+                    Case FileCodec.Flac
+                        Return "audio/flac"
                     Case FileCodec.Wave
                         Return "audio/wav"
                     Case FileCodec.Pcm

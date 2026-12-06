@@ -145,6 +145,42 @@ Partial Public Class Plugin
         End Function
 
         ''' <summary>
+        ''' The audio put through MusicBee's encoder for a codec, as bytes a player can be sent: from the
+        ''' pipe, else from a file for a container that cannot be piped. Nothing when it cannot be done;
+        ''' failure is then Nothing for "no encoder" and the reason otherwise.
+        ''' </summary>
+        Friend Shared Function EncodeBytes(codec As FileCodec, wave() As Byte, ByRef failure As String) As Byte()
+            failure = Nothing
+            Dim quality As EncodeQuality
+            Dim commandLine As String = AudioEncoder.GetConvertCommandLine(codec, quality, "FormatTest")
+            Dim exePath As String = Nothing
+            Dim arguments As String = Nothing
+            If String.IsNullOrEmpty(commandLine) Then Return Nothing
+            If Not TrySplitCommandLine(commandLine, exePath, arguments) OrElse Not File.Exists(exePath) Then Return Nothing
+            Try
+                Dim stderrText As String = Nothing
+                Dim exitCode As Integer = 0
+                Dim output As New MemoryStream()
+                RunEncoder(exePath, arguments.Replace("[outputfile]", "-"), wave, stderrText, exitCode, output)
+                If output.Length > 0 Then Return output.ToArray()
+                Dim tempPath As String = Path.Combine(Path.GetTempPath(), "yaiol-fmttest-" & Guid.NewGuid().ToString("N") & ".tmp")
+                Try
+                    RunEncoder(exePath, arguments.Replace("[outputfile]", """" & tempPath & """"), wave, stderrText, exitCode)
+                    If File.Exists(tempPath) AndAlso New FileInfo(tempPath).Length > 0 Then Return File.ReadAllBytes(tempPath)
+                Finally
+                    Try
+                        If File.Exists(tempPath) Then File.Delete(tempPath)
+                    Catch
+                    End Try
+                End Try
+                failure = If(FirstMeaningfulLine(stderrText), "the encoder produced nothing")
+            Catch ex As Exception
+                failure = ex.Message
+            End Try
+            Return Nothing
+        End Function
+
+        ''' <summary>
         ''' Same encoder, same arguments, but writing to a real file instead of the pipe - which is
         ''' what MusicBee's own file converter does. If this works while the pipe run produced
         ''' nothing, the encoder is healthy and the format simply cannot be streamed: its container
@@ -237,7 +273,7 @@ Partial Public Class Plugin
         ''' stdout and stderr are drained on their own threads: a child that fills either pipe
         ''' while we are still writing stdin would deadlock otherwise.
         ''' </summary>
-        Private Shared Function RunEncoder(exePath As String, arguments As String, audio() As Byte, ByRef stderrText As String, ByRef exitCode As Integer) As Long
+        Private Shared Function RunEncoder(exePath As String, arguments As String, audio() As Byte, ByRef stderrText As String, ByRef exitCode As Integer, Optional output As Stream = Nothing) As Long
             Dim info As New ProcessStartInfo(exePath, arguments) With {
                 .UseShellExecute = False,
                 .RedirectStandardInput = True,
@@ -268,6 +304,7 @@ Partial Public Class Plugin
                             Do
                                 read = encoderProcess.StandardOutput.BaseStream.Read(chunk, 0, chunk.Length)
                                 produced += read
+                                If output IsNot Nothing AndAlso read > 0 Then output.Write(chunk, 0, read)
                             Loop While read > 0
                         Catch
                         End Try
@@ -354,6 +391,17 @@ Partial Public Class Plugin
             Return (CUInt(exitCode) And &HF0000000UI) = &HC0000000UI
         End Function
 
+        ''' <summary>The program MusicBee ships for an output format; Nothing for one encoded in-process.</summary>
+        Friend Shared Function ProgramName(codec As FileCodec) As String
+            Select Case codec
+                Case FileCodec.Mp3 : Return "lame.exe"
+                Case FileCodec.Aac : Return "neroAacEnc.exe"
+                Case FileCodec.Ogg : Return "oggenc2.exe"
+                Case FileCodec.Flac : Return "flac.exe"
+                Case Else : Return Nothing
+            End Select
+        End Function
+
         ''' <summary>Human-readable name for an output format, matching the settings dropdown.</summary>
         Friend Shared Function CodecName(codec As FileCodec) As String
             Select Case codec
@@ -367,28 +415,26 @@ Partial Public Class Plugin
         End Function
 
         ''' <summary>
-        ''' One line per format for the dialog. Localised via the L() keys EncTest*, because every
-        ''' user-visible string in this plugin is.
+        ''' The verdict on one format, for its row in the dialog. Localised via the L() keys EncTest*,
+        ''' because every user-visible string in this plugin is.
         ''' </summary>
         Friend Shared Function Describe(result As Result) As String
-            Dim name As String = CodecName(result.Codec)
+            Dim detail As String = If(String.IsNullOrEmpty(result.Detail), "-", result.Detail)
             Select Case result.Status
                 Case Status.Builtin
-                    Return String.Format(L("EncTestBuiltin"), name)
+                    Return L("EncTestBuiltin")
                 Case Status.Ok
-                    Return String.Format(L("EncTestOk"), name)
+                    Return L("EncTestOk")
                 Case Status.NoConverter
-                    Return String.Format(L("EncTestNoConverter"), name)
+                    Return L("EncTestNoConverter")
                 Case Status.ExecutableMissing
-                    Return String.Format(L("EncTestExeMissing"), name, result.Detail)
+                    Return String.Format(L("EncTestExeMissing"), detail)
                 Case Status.ProducedNothing
-                    Return String.Format(L("EncTestNoOutput"), name,
-                                         If(String.IsNullOrEmpty(result.Detail), "-", result.Detail))
+                    Return String.Format(L("EncTestNoOutput"), detail)
                 Case Status.Crashed
-                    Return String.Format(L("EncTestCrashed"), name, "0x" & result.ExitCode.ToString("X8"))
+                    Return String.Format(L("EncTestCrashed"), "0x" & result.ExitCode.ToString("X8"))
                 Case Else
-                    Return String.Format(L("EncTestFailed"), name,
-                                         If(String.IsNullOrEmpty(result.Detail), "-", result.Detail))
+                    Return String.Format(L("EncTestFailed"), detail)
             End Select
         End Function
     End Class

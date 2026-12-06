@@ -6,7 +6,16 @@ Partial Friend NotInheritable Class SettingsDialog
     Inherits System.Windows.Forms.Form
     Private isLoadComplete As Boolean = False
     Private isDirty As Boolean = False
-    Private lastProfileIndex As Integer = -1
+    ' Nothing while the window keeps the Windows look.
+    Private skin As Plugin.SkinTheme
+    Private lastProfile As Plugin.StreamingProfile
+    Private fillingProfileTree As Boolean
+    Private ReadOnly scanRefresh As New System.Windows.Forms.Timer With {.Interval = 1000}
+    Private ReadOnly debugRefresh As New System.Windows.Forms.Timer With {.Interval = 1000}
+    Private logShown As String
+    Private scanShown As String
+    Private deviceTestRunning As Boolean
+    Private ReadOnly devTip As New System.Windows.Forms.ToolTip()
     Private lastPictureSize As String
     Private bandwidthWarningDisplayed As Boolean = False
 
@@ -36,12 +45,55 @@ Partial Friend NotInheritable Class SettingsDialog
         ' MusicBee's language since startup - this re-reads the current MusicBee3Settings.ini.)
         Plugin.Localisation.Apply()
         ApplyDesignerExtras()
+        ' Here, while every tab page is still in its tab control: the roles take some out.
+        If Plugin.Settings.FollowMusicBeeSkin Then skin = Plugin.SkinTheme.FromMusicBee()
+        If skin IsNot Nothing Then
+            skin.Apply(Me)
+            ' These two are put on their buttons again whenever a direction changes.
+            sortIconAsc = skin.Icon(sortIconAsc)
+            sortIconDesc = skin.Icon(sortIconDesc)
+        End If
+        AddLogMenu()
         AddHandler chkEnableController.CheckedChanged, AddressOf chkEnableController_CheckedChanged
         'AddHandler continuousStream.CheckedChanged, AddressOf continuousStream_CheckedChanged
-        AddHandler lstDevStreamingProfiles.SelectedIndexChanged, AddressOf lstDevStreamingProfiles_SelectedIndexChanged
+        AddHandler tvwDevProfiles.AfterSelect, AddressOf tvwDevProfiles_AfterSelect
+        For Each group As ComboBox In New ComboBox() {cboDevCategory, cboDevSubCategory}
+            AddHandler group.Leave, AddressOf ProfileGroupChanged
+            ' A pick from the list reaches the box's text only after this event.
+            AddHandler group.SelectionChangeCommitted, Sub(sender, e) BeginInvoke(New EventHandler(AddressOf ProfileGroupChanged), sender, e)
+        Next group
+        AddHandler btnDbgDevScan.Click, AddressOf btnDevScan_Click
+        AddHandler btnDbgDevCreateProfile.Click, AddressOf btnDevCreateProfile_Click
+        AddHandler btnDbgDevForget.Click, AddressOf btnDevForget_Click
+        AddHandler btnDbgDevTest.Click, AddressOf btnDevTest_Click
+        AddHandler btnDbgFmtTest.Click, AddressOf btnFmtTest_Click
+        AddHandler btnDbgFmtCopy.Click, AddressOf btnFmtCopy_Click
+        AddHandler tbcMain.SelectedIndexChanged, AddressOf FormatsTabShown
+        AddHandler tbcDebug.SelectedIndexChanged, AddressOf FormatsTabShown
+        AddHandler cboDbgFmtDevice.DropDown, Sub(sender, e) FillFormatDevices()
+        AddHandler cboDbgFmtDevice.SelectedIndexChanged, Sub(sender, e) EnableFormatTest()
+        AddHandler lvwDbgDev.SelectedIndexChanged, AddressOf lvwDevScan_SelectedIndexChanged
+        AddHandler scanRefresh.Tick, Sub(sender, e)
+                                         If Me.tbcMain.SelectedTab Is Me.tabProfiles Then RefreshProfileUse() Else RefreshScanList()
+                                     End Sub
+        AddHandler txtDevUserAgent.Leave, Sub(sender, e)
+                                              UpdateCurrentStreamingProfile()
+                                              RefreshProfileUse()
+                                          End Sub
+        AddHandler Me.FormClosed, Sub(sender, e) scanRefresh.Dispose()
+        AddHandler debugRefresh.Tick, Sub(sender, e) RefreshLogList()
+        AddHandler Me.FormClosed, Sub(sender, e) debugRefresh.Dispose()
+        debugRefresh.Start()
+        AddHandler rdoDbgLogQueries.CheckedChanged, Sub(sender, e) RefreshLogList()
+        AddHandler rdoDbgLogErrors.CheckedChanged, Sub(sender, e) RefreshLogList()
+        AddHandler txtDbgLogFilter.TextChanged, Sub(sender, e) RefreshLogList()
+        AddHandler lvwDbgLog.ItemActivate, AddressOf lvwDbgLog_ItemActivate
+        Dim logKeys As New Plugin.CtrlKeys(lvwDbgLog, New Dictionary(Of System.Windows.Forms.Keys, Action) From {
+            {System.Windows.Forms.Keys.A, AddressOf SelectWholeLog},
+            {System.Windows.Forms.Keys.C, Sub() CopyLogSelection()}})
         AddHandler chkSrvEnableBrowse.CheckedChanged, AddressOf chkSrvEnableBrowse_CheckedChanged
         AddHandler chkPbkBandwidthIsConstrained.CheckedChanged, AddressOf chkPbkBandwidthIsConstrained_CheckedChanged
-        AddHandler chkDbgInfo.CheckedChanged, AddressOf chkDbgInfo_CheckedChanged
+        AddHandler chkDbgLogInfo.CheckedChanged, AddressOf chkDbgInfo_CheckedChanged
         Me.Font = Plugin.mbApiInterface.Setting_GetDefaultFont()
         Dim boldFont As New Font(Me.Font, FontStyle.Bold)
         ' "Network settings…" is the only genuine section header here; the three role checkboxes
@@ -55,8 +107,6 @@ Partial Friend NotInheritable Class SettingsDialog
         ' VS designer, which is what made it hard to see. Same rule for any new header.
         Me.lblDevCapabilities.Font = boldFont
         Me.lblDevProblems.Font = boldFont
-        Me.lblStatServer.Font = boldFont
-        Me.lblStatRenderer.Font = boldFont
         Me.chkEnableController.Checked = Plugin.Settings.EnablePlayToDevice
         Me.chkEnableMediaRenderer.Checked = Plugin.Settings.EnableMediaRenderer
         Me.chkRendererNoScrobble.Checked = Plugin.Settings.RendererNoScrobble
@@ -87,12 +137,9 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.cboDevTranscodeSampleRate.Items.AddRange(New String() {"11025", "22050", "44100", "48000", "88200", "96000", "176400", "192000", "2822400", Plugin.L("TranscodeSampleRateSameAsSource")})
         Me.cboDevMaxBitDepth.Items.AddRange(New String() {"16", "24"})
         Me.cboDevTranscodeFormat.Items.AddRange(New String() {"PCM - 16 bit", "PCM - 24 bit", "MP3", "AAC", "Ogg", "FLAC"})
-        Me.lstDevStreamingProfiles.BeginUpdate()
-        For index As Integer = 0 To Plugin.Settings.StreamingProfiles.Count - 1
-            Me.lstDevStreamingProfiles.Items.Add(Plugin.Settings.StreamingProfiles(index))
-        Next index
-        Me.lstDevStreamingProfiles.SelectedIndex = Plugin.Settings.DefaultProfileIndex
-        Me.lstDevStreamingProfiles.EndUpdate()
+        Dim lastEdited As Integer = Math.Max(0, Math.Min(Plugin.Settings.StreamingProfiles.Count - 1, Plugin.Settings.DefaultProfileIndex))
+        SelectProfile(Plugin.Settings.StreamingProfiles(lastEdited))
+        FillProfileTree()
         Me.chkSrvEnableBrowse.Checked = Plugin.Settings.EnableContentAccess
         Me.chkLibOptSubmitPlayStats.Checked = Plugin.Settings.ServerUpdatePlayStatistics
         Me.chkLibOptNoScrobble.Checked = Plugin.Settings.ServerNoScrobble
@@ -121,8 +168,13 @@ Partial Friend NotInheritable Class SettingsDialog
         ' Filter/playlist hide is now part of the Views tab (Visibility checkbox).
         Me.chkPbkBandwidthIsConstrained.Checked = Plugin.Settings.BandwidthConstrained
         Me.chkPbkForceNativeStreamForRadio.Checked = Plugin.Settings.ForceNativeStreamForRadio
-        Me.chkDbgInfo.Checked = Plugin.Settings.LogDebugInfo
-        Me.chkDbgClearLogOnStartup.Checked = Plugin.Settings.ClearLogOnStartup
+        Me.chkDbgLogInfo.Checked = Plugin.Settings.LogDebugInfo
+        Me.chkDbgLogClearOnStartup.Checked = Plugin.Settings.ClearLogOnStartup
+        Me.cboGenTheme.SelectedIndex = If(Plugin.Settings.FollowMusicBeeSkin, 1, 0)
+        ' The hint is only worth showing once another theme than the one on screen is picked.
+        Dim shownTheme As Integer = Me.cboGenTheme.SelectedIndex
+        Me.lblGenThemeHint.Visible = False
+        AddHandler Me.cboGenTheme.SelectedIndexChanged, Sub(sender, e) Me.lblGenThemeHint.Visible = (Me.cboGenTheme.SelectedIndex <> shownTheme)
         Try
             LoadViewsTab()
             CrashTrace("ctor: LoadViewsTab OK")
@@ -141,14 +193,17 @@ Partial Friend NotInheritable Class SettingsDialog
         ' re-tick force-native-stream later if they untick continuous-stream.
         AddHandler Me.chkPbkContinuousStream.CheckedChanged, AddressOf chkPbkContinuousStream_CheckedChanged
         AddHandler btnDevRemoveProfile.Click, AddressOf btnDevRemoveProfile_Click
+        AddHandler btnDevDuplicateProfile.Click, AddressOf btnDevDuplicateProfile_Click
         AddHandler txtDevPictureSize.Leave, AddressOf txtDevPictureSize_Leave
-        AddHandler btnDbgView.Click, AddressOf btnDbgView_Click
-        AddHandler btnDbgClearLog.Click, AddressOf btnDbgClearLog_Click
-        AddHandler btnDbgReadLastQuery.Click, AddressOf btnDbgReadLastQuery_Click
-        AddHandler btnDbgXmlRun.Click, AddressOf btnDbgXmlRun_Click
-        AddHandler btnDbgXmlFetchTags.Click, AddressOf btnDbgXmlFetchTags_Click
+        AddHandler btnDbgLogView.Click, AddressOf btnDbgView_Click
+        AddHandler btnDbgLogClear.Click, AddressOf btnDbgClearLog_Click
+        AddHandler btnDbgLogSave.Click, AddressOf btnDbgSave_Click
+        AddHandler btnDbgQryReadLast.Click, AddressOf btnDbgReadLastQuery_Click
+        AddHandler btnDbgQryRun.Click, AddressOf btnDbgXmlRun_Click
         AddHandler btnSave.Click, AddressOf btnSave_Click
         AddHandler btnClose.Click, AddressOf btnClose_Click
+        AddHandler btnBackup.Click, AddressOf btnBackup_Click
+        AddHandler btnRestore.Click, AddressOf btnRestore_Click
         AddHandler btnHelp.Click, AddressOf btnHelp_Click
         AddHandler btnGithub.Click, AddressOf btnGithub_Click
         AddHandler Me.lnkUpdateWhatsNew.LinkClicked, AddressOf lnkUpdateWhatsNew_LinkClicked
@@ -234,7 +289,6 @@ Partial Friend NotInheritable Class SettingsDialog
         Dim server As Boolean = Me.chkSrvEnableBrowse.Checked
         Me.lblSrvName.Enabled = server
         Me.txtSrvName.Enabled = server
-        Me.lblStatServer.Enabled = server
         Me.chkLibOptSubmitPlayStats.Enabled = server
         Me.chkLibOptNoScrobble.Enabled = server AndAlso Me.chkLibOptSubmitPlayStats.Checked
         Dim renderer As Boolean = Me.chkEnableMediaRenderer.Checked
@@ -242,22 +296,20 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.txtRendererName.Enabled = renderer
         Me.lblRendererOutput.Enabled = renderer
         Me.cboRendererOutput.Enabled = renderer
-        Me.lblStatRenderer.Enabled = renderer
         Me.chkRendererNoScrobble.Enabled = renderer
     End Sub
 
     ' Show/hide top-level tabs by which UPnP roles are enabled. Runtime only - the TabPage objects
     ' (and everything on them) persist; they're just removed from / re-added to the TabControl in
     ' canonical order. Role → tabs:
-    '   Server (browse)          → Library Options, Library Paths
+    '   Server (browse)          → Library (Options, Paths)
     '   Server OR Control Point  → Playback, Device Profiles (both serve/transcode streams)
-    '   Server OR Renderer       → Statistics
     '   General, Encoders, Debug → always
     Private Sub UpdateRoleTabs()
         Dim server As Boolean = Me.chkSrvEnableBrowse.Checked
         Dim controlPoint As Boolean = Me.chkEnableController.Checked
         Dim renderer As Boolean = Me.chkEnableMediaRenderer.Checked
-        Dim ordered() As System.Windows.Forms.TabPage = {Me.tabGeneral, Me.tabStats, Me.tabProfiles, Me.tabPlayback, Me.tabLibraryGeneral, Me.tabLibraryPaths, Me.tabEncoders, Me.tabDebug}
+        Dim ordered() As System.Windows.Forms.TabPage = {Me.tabGeneral, Me.tabProfiles, Me.tabPlayback, Me.tabLibrary, Me.tabDebug}
         Dim selected As System.Windows.Forms.TabPage = Me.tbcMain.SelectedTab
         Me.tbcMain.SuspendLayout()
         Me.tbcMain.TabPages.Clear()
@@ -265,10 +317,8 @@ Partial Friend NotInheritable Class SettingsDialog
             Dim show As Boolean
             If page Is Me.tabProfiles OrElse page Is Me.tabPlayback Then
                 show = server OrElse controlPoint
-            ElseIf page Is Me.tabLibraryGeneral OrElse page Is Me.tabLibraryPaths Then
+            ElseIf page Is Me.tabLibrary Then
                 show = server
-            ElseIf page Is Me.tabStats Then
-                show = server OrElse renderer
             Else
                 show = True
             End If
@@ -289,7 +339,7 @@ Partial Friend NotInheritable Class SettingsDialog
     End Sub
 
     Private Sub chkDbgInfo_CheckedChanged(sender As Object, e As EventArgs)
-        Me.btnDbgView.Visible = Me.chkDbgInfo.Checked
+        Me.btnDbgLogView.Visible = Me.chkDbgLogInfo.Checked
     End Sub
 
     ' F4/F37 - mutual exclusion between ForceNativeStream and ForceTranscoding. Ticking one
@@ -305,21 +355,18 @@ Partial Friend NotInheritable Class SettingsDialog
         End If
     End Sub
 
-    ' Runs every offered output format through its real encoder and reports what actually
-    ' happened. This exists because the failure it detects is otherwise invisible: an encoder that
-    ' cannot run still returns a valid, EMPTY HTTP 200 to the renderer, which then shows its own
-    ' vague error. MusicBee's own file converter says "check the encoding command line parameters"
-    ' in that situation; until this button, the plugin said nothing at all.
-    ' The Encoders tab: MusicBee's encoder programs and the version each one reports. Read the
+    ' The Encoders sub-tab: MusicBee's encoder programs and the version each one reports. Read the
     ' first time the tab is shown (it starts each program once, off the UI thread), then kept for
     ' the life of the dialog: the folder does not change while the settings are open.
     Private encVersionsLoaded As Boolean = False
 
-    Private Sub tbcMain_EncodersTabShown(sender As Object, e As EventArgs)
-        If Me.tbcMain.SelectedTab IsNot Me.tabEncoders OrElse encVersionsLoaded Then Return
+    Private Sub EncodersTabShown(sender As Object, e As EventArgs)
+        If Me.tbcMain.SelectedTab IsNot Me.tabDebug OrElse Me.tbcDebug.SelectedTab IsNot Me.tabDbgEnc OrElse encVersionsLoaded Then Return
         encVersionsLoaded = True
-        Me.lvwEncVersions.Items.Clear()
-        Me.lvwEncVersions.Items.Add(New System.Windows.Forms.ListViewItem(Plugin.L("EncReading")))
+        ' The test writes into the rows, so it waits for them.
+        Me.btnDbgEncTest.Enabled = False
+        Me.lvwDbgEnc.Items.Clear()
+        Me.lvwDbgEnc.Items.Add(New System.Windows.Forms.ListViewItem(Plugin.L("EncReading")))
         System.Threading.ThreadPool.QueueUserWorkItem(
             Sub(state As Object)
                 Dim entries As List(Of Plugin.EncoderVersions.Entry) = Nothing
@@ -350,44 +397,49 @@ Partial Friend NotInheritable Class SettingsDialog
     ' Fills the Current column, and marks the rows whose installed program is older than it.
     Private Sub ShowCurrentEncoderVersions(current As Dictionary(Of String, Plugin.EncoderVersions.Current))
         If Me.IsDisposed Then Return
-        Me.lvwEncVersions.BeginUpdate()
-        For Each item As System.Windows.Forms.ListViewItem In Me.lvwEncVersions.Items
+        Me.lvwDbgEnc.BeginUpdate()
+        For Each item As System.Windows.Forms.ListViewItem In Me.lvwDbgEnc.Items
             Dim en As Plugin.EncoderVersions.Entry = TryCast(item.Tag, Plugin.EncoderVersions.Entry)
             Dim c As Plugin.EncoderVersions.Current = Nothing
             If en Is Nothing OrElse Not current.TryGetValue(en.FileName, c) Then Continue For
             item.SubItems(EncCurrentColumn).Text = c.Version
-            ' From here each cell carries its own look (a link, a marked version), so a row that is not
-            ' installed gets its grey cell by cell.
-            item.UseItemStyleForSubItems = False
-            If Not en.Present Then
-                For Each cellOfRow As System.Windows.Forms.ListViewItem.ListViewSubItem In item.SubItems
-                    cellOfRow.ForeColor = System.Drawing.SystemColors.GrayText
-                Next cellOfRow
-            End If
+            UseCellLooks(item)
             ' The Download cell opens the project's own download page: drawn as a link, and the cell's Tag holds
             ' the address the click opens.
             If c.Download.Length > 0 Then
                 Dim cell As System.Windows.Forms.ListViewItem.ListViewSubItem = item.SubItems(EncDownloadColumn)
                 cell.Text = Plugin.L("EncOpenPage")
                 cell.Tag = c.Download
-                cell.ForeColor = System.Drawing.SystemColors.HotTrack
-                cell.Font = New System.Drawing.Font(Me.lvwEncVersions.Font, System.Drawing.FontStyle.Underline)
+                cell.ForeColor = If(skin Is Nothing, System.Drawing.SystemColors.HotTrack, skin.Link)
+                cell.Font = New System.Drawing.Font(Me.lvwDbgEnc.Font, System.Drawing.FontStyle.Underline)
             End If
             If en.Present AndAlso Plugin.EncoderVersions.IsBehind(en.Version, c.Version) Then
                 item.SubItems(EncCurrentColumn).ForeColor = System.Drawing.Color.Firebrick
-                item.SubItems(EncCurrentColumn).Font = New System.Drawing.Font(Me.lvwEncVersions.Font, System.Drawing.FontStyle.Bold)
+                item.SubItems(EncCurrentColumn).Font = New System.Drawing.Font(Me.lvwDbgEnc.Font, System.Drawing.FontStyle.Bold)
             End If
         Next item
-        Me.lvwEncVersions.EndUpdate()
+        Me.lvwDbgEnc.EndUpdate()
     End Sub
 
-    ' The list's columns: format, program, installed version, current version, download page, build.
+    ' From here each cell carries its own look (a link, a marked version), so a row that is not
+    ' installed gets its grey cell by cell.
+    Private Shared Sub UseCellLooks(item As System.Windows.Forms.ListViewItem)
+        If Not item.UseItemStyleForSubItems Then Return
+        item.UseItemStyleForSubItems = False
+        If item.ForeColor <> System.Drawing.SystemColors.GrayText Then Return
+        For Each cell As System.Windows.Forms.ListViewItem.ListViewSubItem In item.SubItems
+            cell.ForeColor = System.Drawing.SystemColors.GrayText
+        Next cell
+    End Sub
+
+    ' The list's columns: format, program, installed version, current version, download page, build, test.
     Private Const EncCurrentColumn As Integer = 3
     Private Const EncDownloadColumn As Integer = 4
+    Private Const EncTestColumn As Integer = 6
 
     ' The address behind the Download cell under the pointer, or Nothing anywhere else.
     Private Function EncDownloadAddressAt(location As System.Drawing.Point) As String
-        Dim hit As System.Windows.Forms.ListViewHitTestInfo = Me.lvwEncVersions.HitTest(location)
+        Dim hit As System.Windows.Forms.ListViewHitTestInfo = Me.lvwDbgEnc.HitTest(location)
         If hit.Item Is Nothing OrElse hit.SubItem Is Nothing Then Return Nothing
         If hit.Item.SubItems.IndexOf(hit.SubItem) <> EncDownloadColumn Then Return Nothing
         Return TryCast(hit.SubItem.Tag, String)
@@ -406,7 +458,7 @@ Partial Friend NotInheritable Class SettingsDialog
 
     Private Sub lvwEncVersions_MouseMove(sender As Object, e As System.Windows.Forms.MouseEventArgs)
         Dim wanted As System.Windows.Forms.Cursor = If(String.IsNullOrEmpty(EncDownloadAddressAt(e.Location)), System.Windows.Forms.Cursors.Default, System.Windows.Forms.Cursors.Hand)
-        If Me.lvwEncVersions.Cursor IsNot wanted Then Me.lvwEncVersions.Cursor = wanted
+        If Me.lvwDbgEnc.Cursor IsNot wanted Then Me.lvwDbgEnc.Cursor = wanted
     End Sub
 
     ' Opens MusicBee's encoder folder in the file explorer (the place a newer program is copied to).
@@ -423,8 +475,8 @@ Partial Friend NotInheritable Class SettingsDialog
 
     Private Sub ShowEncoderVersions(entries As List(Of Plugin.EncoderVersions.Entry))
         If Me.IsDisposed Then Return
-        Me.lvwEncVersions.BeginUpdate()
-        Me.lvwEncVersions.Items.Clear()
+        Me.lvwDbgEnc.BeginUpdate()
+        Me.lvwDbgEnc.Items.Clear()
         For Each en As Plugin.EncoderVersions.Entry In entries
             Dim version As String
             If Not en.Present Then
@@ -440,32 +492,66 @@ Partial Friend NotInheritable Class SettingsDialog
             item.SubItems.Add("")   ' the current version, filled when the published list arrives
             item.SubItems.Add("")   ' the download page, filled with it
             item.SubItems.Add(If(en.Bits = 0, "", en.Bits.ToString() & "-bit"))
+            item.SubItems.Add("")   ' the result of a test
             If Not en.Present Then item.ForeColor = System.Drawing.SystemColors.GrayText
-            Me.lvwEncVersions.Items.Add(item)
+            Me.lvwDbgEnc.Items.Add(item)
         Next en
-        Me.lvwEncVersions.EndUpdate()
+        Me.lvwDbgEnc.EndUpdate()
+        Me.btnDbgEncTest.Enabled = True
     End Sub
 
+    ' Runs every offered output format through its real encoder and shows in the list what actually
+    ' happened. This exists because the failure it detects is otherwise invisible: an encoder that
+    ' cannot run still returns a valid, EMPTY HTTP 200 to the renderer, which then shows its own
+    ' vague error. MusicBee's own file converter says "check the encoding command line parameters"
+    ' in that situation; until this button, the plugin said nothing at all.
     Private Sub btnDbgTestEncoders_Click(sender As Object, e As EventArgs)
         Dim previousCursor As Cursor = Me.Cursor
         Me.Cursor = Cursors.WaitCursor
-        Me.btnDbgTestEncoders.Enabled = False
-        Dim report As New System.Text.StringBuilder()
-        Dim problems As Integer = 0
+        Me.btnDbgEncTest.Enabled = False
+        Me.lblDbgEncTestResult.Text = ""
         Try
-            For Each result As Plugin.EncoderCheck.Result In Plugin.EncoderCheck.CheckAll()
-                report.AppendLine(Plugin.EncoderCheck.Describe(result))
-                If Not result.IsUsable Then problems += 1
+            Dim results As List(Of Plugin.EncoderCheck.Result) = Plugin.EncoderCheck.CheckAll()
+            Me.lvwDbgEnc.BeginUpdate()
+            For Each result As Plugin.EncoderCheck.Result In results
+                ShowTestResult(result)
             Next result
+            Me.lvwDbgEnc.EndUpdate()
+            ' As wide as the longest result, and no narrower than before.
+            Dim testWidth As Integer = Me.colDbgEncTest.Width
+            Me.colDbgEncTest.Width = -1
+            If Me.colDbgEncTest.Width < testWidth Then Me.colDbgEncTest.Width = testWidth
+            Me.lblDbgEncTestResult.Text = Plugin.L(If(results.All(Function(result) result.IsUsable), "EncTestAllOk", "EncTestHint"))
         Finally
-            Me.btnDbgTestEncoders.Enabled = True
+            Me.btnDbgEncTest.Enabled = True
             Me.Cursor = previousCursor
         End Try
-        report.AppendLine()
-        report.Append(If(problems = 0, Plugin.L("EncTestAllOk"), Plugin.L("EncTestHint")))
-        MessageBox.Show(Me, report.ToString(), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK,
-                        If(problems = 0, MessageBoxIcon.Information, MessageBoxIcon.Warning))
     End Sub
+
+    Private Sub ShowTestResult(result As Plugin.EncoderCheck.Result)
+        Dim item As System.Windows.Forms.ListViewItem = EncoderRow(result.Codec)
+        UseCellLooks(item)
+        Dim cell As System.Windows.Forms.ListViewItem.ListViewSubItem = item.SubItems(EncTestColumn)
+        cell.Text = Plugin.EncoderCheck.Describe(result)
+        cell.ForeColor = If(result.IsUsable, System.Drawing.Color.ForestGreen, System.Drawing.Color.Firebrick)
+        item.ToolTipText = cell.Text
+    End Sub
+
+    ' The row of the program that produces a format. A format the plugin encodes itself has no
+    ' program, and gets a row of its own the first time it is tested.
+    Private Function EncoderRow(codec As Plugin.FileCodec) As System.Windows.Forms.ListViewItem
+        Dim program As String = Plugin.EncoderCheck.ProgramName(codec)
+        Dim name As String = Plugin.EncoderCheck.CodecName(codec)
+        For Each item As System.Windows.Forms.ListViewItem In Me.lvwDbgEnc.Items
+            Dim en As Plugin.EncoderVersions.Entry = TryCast(item.Tag, Plugin.EncoderVersions.Entry)
+            If If(en Is Nothing, item.Text = name, String.Equals(en.FileName, program, StringComparison.OrdinalIgnoreCase)) Then Return item
+        Next item
+        Dim row As New System.Windows.Forms.ListViewItem(name)
+        For column As Integer = 1 To EncTestColumn
+            row.SubItems.Add("")
+        Next column
+        Return Me.lvwDbgEnc.Items.Add(row)
+    End Function
 
     Private Sub chkDevForceTranscoding_CheckedChanged(sender As Object, e As EventArgs)
         If Me.chkDevForceTranscoding.Checked AndAlso Me.chkDevForceNativeStream.Checked Then
@@ -524,25 +610,148 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.txtLibOptHierChar.Text = libOptHierMap(key)
     End Sub
 
-    Private Sub lstDevStreamingProfiles_SelectedIndexChanged(sender As Object, e As EventArgs)
-        Dim profile As Plugin.StreamingProfile
-        If lastProfileIndex <> -1 Then
-            RemoveHandler lstDevStreamingProfiles.SelectedIndexChanged, AddressOf lstDevStreamingProfiles_SelectedIndexChanged
-            Me.lstDevStreamingProfiles.Items(lastProfileIndex) = UpdateCurrentStreamingProfile()
-            AddHandler lstDevStreamingProfiles.SelectedIndexChanged, AddressOf lstDevStreamingProfiles_SelectedIndexChanged
+    ' Shows a profile in the editor. Its predecessor's edits must already be stored.
+    Private Sub SelectProfile(profile As Plugin.StreamingProfile)
+        lastProfile = profile
+        ' The first profile is the fallback for every unmatched device: no name, match or group of its own.
+        Dim isOwnProfile As Boolean = (Plugin.Settings.StreamingProfiles.IndexOf(profile) > 0)
+        LoadProfile(profile)
+        Me.txtDevProfileName.Enabled = isOwnProfile
+        Me.txtDevUserAgent.Enabled = isOwnProfile
+        Me.cboDevCategory.Enabled = isOwnProfile
+        Me.cboDevSubCategory.Enabled = isOwnProfile
+        If Not isOwnProfile Then
+            ' The selection too: before the window exists, an emptied text alone comes back as the item it was.
+            Me.cboDevCategory.SelectedIndex = -1
+            Me.cboDevSubCategory.SelectedIndex = -1
+            Me.cboDevCategory.Text = ""
+            Me.cboDevSubCategory.Text = ""
         End If
-        lastProfileIndex = Me.lstDevStreamingProfiles.SelectedIndex
-        If lastProfileIndex <> -1 Then
-            profile = DirectCast(Me.lstDevStreamingProfiles.SelectedItem, Plugin.StreamingProfile)
-            LoadProfile(profile)
-            Me.txtDevProfileName.Enabled = (lastProfileIndex > 0)
-            Me.txtDevUserAgent.Enabled = (lastProfileIndex > 0)
+        Me.btnDevRemoveProfile.Enabled = isOwnProfile
+        RefreshProfileUse()
+    End Sub
+
+    ' The names of the known devices each profile applies to. Nothing while a player is still being read.
+    Private Function DevicesByProfile() As Dictionary(Of Plugin.StreamingProfile, List(Of String))
+        Dim devices As List(Of Plugin.KnownDevice) = Plugin.Diagnostics.KnownDevices()
+        If devices Is Nothing Then Return Nothing
+        Return devices.GroupBy(Function(device) Plugin.Settings.MatchProfile(device.UserAgent)).ToDictionary(
+            Function(found) found.Key, Function(found) found.Select(Function(device) device.Name).Distinct(StringComparer.CurrentCultureIgnoreCase).ToList())
+    End Function
+
+    ' Marks the profiles some known device gets, and names the devices of the one shown.
+    Private Sub RefreshProfileUse()
+        If lastProfile Is Nothing Then Return
+        Dim use As Dictionary(Of Plugin.StreamingProfile, List(Of String)) = DevicesByProfile()
+        If use Is Nothing Then Return
+        MarkProfilesInUse(Me.tvwDevProfiles.Nodes, use)
+        Dim names As List(Of String) = Nothing
+        Dim text As String
+        Dim all As String = ""
+        If use.TryGetValue(lastProfile, names) Then
+            Const Shown As Integer = 3
+            Dim listed As String = String.Join(", ", names.Take(Shown))
+            If names.Count > Shown Then listed &= " +" & (names.Count - Shown).ToString()
+            text = ChrW(&H2713) & " " & String.Format(Plugin.L("DevAppliesTo"), listed)
+            all = String.Join(vbLf, names)
+        Else
+            text = Plugin.L("DevAppliesNone")
         End If
-        Me.btnDevRemoveProfile.Enabled = (lastProfileIndex > 0)
+        ' Set only on a change: this runs every second, and a tooltip set again closes.
+        If Me.lblDevAppliesTo.Text <> text Then Me.lblDevAppliesTo.Text = text
+        If devTip.GetToolTip(Me.lblDevAppliesTo) <> all Then devTip.SetToolTip(Me.lblDevAppliesTo, all)
+    End Sub
+
+    Private Sub MarkProfilesInUse(nodes As TreeNodeCollection, use As Dictionary(Of Plugin.StreamingProfile, List(Of String)))
+        For Each node As TreeNode In nodes
+            Dim profile As Plugin.StreamingProfile = TryCast(node.Tag, Plugin.StreamingProfile)
+            If profile IsNot Nothing Then
+                Dim text As String = profile.ProfileName & If(use.ContainsKey(profile), "  " & ChrW(&H25CF), "")
+                If node.Text <> text Then node.Text = text
+            End If
+            MarkProfilesInUse(node.Nodes, use)
+        Next node
+    End Sub
+
+    ' The first profile, then category > sub-category > profile. Display order only: it plays no part in
+    ' which profile a device gets (Settings.MatchProfile).
+    Private Sub FillProfileTree()
+        fillingProfileTree = True
+        Me.tvwDevProfiles.BeginUpdate()
+        Me.tvwDevProfiles.Nodes.Clear()
+        Dim selected As TreeNode = Nothing
+        Dim addProfile As Action(Of TreeNodeCollection, Plugin.StreamingProfile) =
+            Sub(nodes, profile)
+                Dim node As TreeNode = nodes.Add(profile.ProfileName)
+                node.Tag = profile
+                If profile Is lastProfile Then selected = node
+            End Sub
+        Dim profiles As List(Of Plugin.StreamingProfile) = Plugin.Settings.StreamingProfiles
+        addProfile(Me.tvwDevProfiles.Nodes, profiles(0))
+        For Each category As String In Plugin.DeviceCategory.DisplayNames(profiles.Skip(1))
+            Dim members As List(Of Plugin.StreamingProfile) = profiles.Skip(1).Where(Function(p) String.Equals(Plugin.DeviceCategory.DisplayName(p.EffectiveCategory()), category, StringComparison.CurrentCultureIgnoreCase)).OrderBy(Function(p) p.ProfileName, StringComparer.CurrentCultureIgnoreCase).ToList()
+            If members.Count = 0 Then Continue For
+            Dim categoryNode As TreeNode = Me.tvwDevProfiles.Nodes.Add(category)
+            For Each subCategory As IGrouping(Of String, Plugin.StreamingProfile) In members.Where(Function(p) p.EffectiveSubCategory().Length > 0).GroupBy(Function(p) p.EffectiveSubCategory(), StringComparer.CurrentCultureIgnoreCase).OrderBy(Function(g) g.Key, StringComparer.CurrentCultureIgnoreCase)
+                Dim subCategoryNode As TreeNode = categoryNode.Nodes.Add(subCategory.Key)
+                For Each member As Plugin.StreamingProfile In subCategory
+                    addProfile(subCategoryNode.Nodes, member)
+                Next member
+            Next subCategory
+            For Each member As Plugin.StreamingProfile In members.Where(Function(p) p.EffectiveSubCategory().Length = 0)
+                addProfile(categoryNode.Nodes, member)
+            Next member
+        Next category
+        Me.tvwDevProfiles.ExpandAll()
+        Me.tvwDevProfiles.SelectedNode = selected
+        Me.tvwDevProfiles.EndUpdate()
+        If selected IsNot Nothing Then selected.EnsureVisible()
+        fillingProfileTree = False
+        UpdateProfileButtons()
+        RefreshProfileUse()
+    End Sub
+
+    ' The profile selected in the tree; Nothing on a heading or with nothing selected.
+    Private Function SelectedProfile() As Plugin.StreamingProfile
+        Return If(Me.tvwDevProfiles.SelectedNode Is Nothing, Nothing, TryCast(Me.tvwDevProfiles.SelectedNode.Tag, Plugin.StreamingProfile))
+    End Function
+
+    ' Remove and Duplicate act on the selected profile; the first one cannot be removed.
+    Private Sub UpdateProfileButtons()
+        Dim profile As Plugin.StreamingProfile = SelectedProfile()
+        Me.btnDevRemoveProfile.Enabled = (profile IsNot Nothing AndAlso Plugin.Settings.StreamingProfiles.IndexOf(profile) > 0)
+        Me.btnDevDuplicateProfile.Enabled = (profile IsNot Nothing)
+    End Sub
+
+    ' Selecting a category or sub-category heading keeps the current profile in the editor.
+    Private Sub tvwDevProfiles_AfterSelect(sender As Object, e As TreeViewEventArgs)
+        If fillingProfileTree Then Return
+        Dim profile As Plugin.StreamingProfile = TryCast(e.Node.Tag, Plugin.StreamingProfile)
+        UpdateProfileButtons()
+        If profile Is Nothing OrElse profile Is lastProfile Then Return
+        Dim previousName As String = lastProfile.ProfileName
+        UpdateCurrentStreamingProfile()
+        Dim renamed As Boolean = (previousName <> lastProfile.ProfileName)
+        SelectProfile(profile)
+        If renamed Then FillProfileTree()
+    End Sub
+
+    ' Moves the profile under its new heading as soon as its category or sub-category changes.
+    Private Sub ProfileGroupChanged(sender As Object, e As EventArgs)
+        Dim previousCategory As String = lastProfile.EffectiveCategory()
+        Dim previousSubCategory As String = lastProfile.EffectiveSubCategory()
+        UpdateCurrentStreamingProfile()
+        If previousCategory <> lastProfile.EffectiveCategory() OrElse previousSubCategory <> lastProfile.EffectiveSubCategory() Then FillProfileTree()
     End Sub
 
     Private Sub LoadProfile(profile As Plugin.StreamingProfile)
         Me.txtDevProfileName.Text = profile.ProfileName
+        Me.cboDevCategory.Items.Clear()
+        Me.cboDevCategory.Items.AddRange(Plugin.DeviceCategory.DisplayNames(Plugin.Settings.StreamingProfiles.Skip(1)).Cast(Of Object)().ToArray())
+        Me.cboDevCategory.Text = Plugin.DeviceCategory.DisplayName(profile.EffectiveCategory())
+        Me.cboDevSubCategory.Items.Clear()
+        Me.cboDevSubCategory.Items.AddRange(Plugin.Settings.StreamingProfiles.Select(Function(p) p.EffectiveSubCategory()).Where(Function(name) name.Length > 0).Distinct(StringComparer.CurrentCultureIgnoreCase).OrderBy(Function(name) name, StringComparer.CurrentCultureIgnoreCase).Cast(Of Object)().ToArray())
+        Me.cboDevSubCategory.Text = profile.EffectiveSubCategory()
         Dim value As String = ""
         For index As Integer = 0 To profile.UserAgents.Length - 1
             If index > 0 Then
@@ -575,6 +784,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkDevDoNotUseRawPcm.Checked = profile.DoNotUseRawPcm
         Me.chkDevForceLittleEndianPcm.Checked = profile.ForceLittleEndianPcm
         Me.cboDevContentLength.SelectedIndex = CInt(profile.ContentLength)
+        Me.chkDevForceMp3Mime.Checked = profile.ForceMp3Mime
         Me.chkDevForceNativeStream.Checked = profile.ForceNativeStream
         Me.chkDevForceTranscoding.Checked = profile.ForceTranscoding
         Me.chkDevEnableNextUri.Checked = profile.EnableNextUri
@@ -625,10 +835,8 @@ Partial Friend NotInheritable Class SettingsDialog
         SendMessage(Me.trvLibViwEndpoints.Handle, TVM_SETEXTENDEDSTYLE, CType(TVS_EX_DOUBLEBUFFER, IntPtr), CType(TVS_EX_DOUBLEBUFFER, IntPtr))
     End Sub
 
-    ' The two action blocks on the Library Paths tab sit outside the inner Paths/View sub-tab
-    ' control, so without gating they'd show on both sub-tabs. Bind each block to its own sub-tab:
-    '   • Paths sub-tab → template management (New / Delete / ↑ / ↓)
-    '   • View  sub-tab → Apply + Visibility / Top level
+    ' The template buttons (New / Delete / ↑ / ↓ / Duplicate) sit outside the inner Paths/View sub-tab
+    ' control but belong to Paths, so they are hidden on View.
     Private Sub tbcLibraryPaths_SelectedIndexChanged(sender As Object, e As EventArgs)
         UpdateLibraryPathsTabButtons()
     End Sub
@@ -639,9 +847,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthTemplateDelete.Visible = Not onView
         Me.btnLibPthTemplateUp.Visible = Not onView
         Me.btnLibPthTemplateDown.Visible = Not onView
-        Me.btnLibViwApply.Visible = onView
-        Me.chkLibViwVisible.Visible = onView
-        Me.chkLibViwTopLevel.Visible = onView
+        Me.btnLibPthTemplateDuplicate.Visible = Not onView
     End Sub
 
     Private Sub btnLibViwExpandAll_Click(sender As Object, e As EventArgs)
@@ -752,7 +958,13 @@ Partial Friend NotInheritable Class SettingsDialog
             Dim bmp As New System.Drawing.Bitmap(16, 16)
             Using g As System.Drawing.Graphics = System.Drawing.Graphics.FromImage(bmp)
                 g.Clear(System.Drawing.Color.Transparent)
-                System.Windows.Forms.CheckBoxRenderer.DrawCheckBox(g, New System.Drawing.Point(0, 0), st)
+                If skin Is Nothing Then
+                    System.Windows.Forms.CheckBoxRenderer.DrawCheckBox(g, New System.Drawing.Point(0, 0), st)
+                Else
+                    ' In the order of the states above.
+                    Dim mark As CheckState = {CheckState.Unchecked, CheckState.Checked, CheckState.Indeterminate}(list.Images.Count)
+                    skin.DrawCheck(g, New System.Drawing.Rectangle(1, 1, 13, 13), mark, True)
+                End If
             End Using
             list.Images.Add(bmp)
         Next
@@ -897,7 +1109,7 @@ Partial Friend NotInheritable Class SettingsDialog
             .Tag = ep
         }
         epNode.StateImageIndex = StateUnchecked   ' fresh selection each load
-        epNode.ForeColor = If(exposed, System.Drawing.SystemColors.WindowText, System.Drawing.SystemColors.GrayText)
+        epNode.ForeColor = If(exposed, System.Drawing.Color.Empty, System.Drawing.SystemColors.GrayText)
         AddPathChildren(epNode, binding, exposed)
         Return epNode
     End Function
@@ -923,7 +1135,7 @@ Partial Friend NotInheritable Class SettingsDialog
         For Each p As Plugin.BrowsePath In binding.Paths
             Dim pathNode As New System.Windows.Forms.TreeNode(Plugin.View.FormatBrowsePathDisplay(p, True)) With {
                 .Tag = Nothing,
-                .ForeColor = If(exposed, System.Drawing.SystemColors.WindowText, System.Drawing.SystemColors.GrayText),
+                .ForeColor = If(exposed, System.Drawing.Color.Empty, System.Drawing.SystemColors.GrayText),
                 .StateImageIndex = -1
             }
             epNode.Nodes.Add(pathNode)
@@ -991,7 +1203,7 @@ Partial Friend NotInheritable Class SettingsDialog
         For Each child As System.Windows.Forms.TreeNode In node.Nodes
             RecolourGroupNode(child, childVisible, childTotal)
         Next
-        node.ForeColor = If(childTotal > 0 AndAlso childVisible = 0, System.Drawing.SystemColors.GrayText, System.Drawing.SystemColors.WindowText)
+        node.ForeColor = If(childTotal > 0 AndAlso childVisible = 0, System.Drawing.SystemColors.GrayText, System.Drawing.Color.Empty)
         visible += childVisible
         total += childTotal
     End Sub
@@ -1131,7 +1343,7 @@ Partial Friend NotInheritable Class SettingsDialog
         ApplyEditingTemplateCategory()
         RefreshViewTreeAvailability()
         RefreshPathsList()
-        UpdateTemplateDeleteButtonState()
+        UpdateTemplateButtons()
         UpdateViewApplyButtonState()
         ' Active template filter follows the selection: re-filter the tree for the newly
         ' selected template. Tree-only, so no visible churn outside the View sub-tab.
@@ -1239,6 +1451,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.fpcLibPthAlbum2.Enabled = enabled
         Me.btnLibPthAlbum1Sort.Enabled = enabled
         Me.btnLibPthAlbum2Sort.Enabled = enabled
+        Me.btnLibPthDuplicate.Enabled = enabled
     End Sub
 
     ' Read the 2 album group-by rows into an AlbumGroupField array (empty rows skipped).
@@ -1392,18 +1605,23 @@ Partial Friend NotInheritable Class SettingsDialog
         End Try
     End Sub
 
-    ' Template buttons.
-    ' Create a new path set immediately - no popup. Name starts as "New", "New (2)", ...
-    ' auto-uniquified so the create button always succeeds. User then edits the Name field
-    ' in the editor to rename.
-    Private Sub btnLibPthTemplateNew_Click(sender As Object, e As EventArgs)
-        Dim baseName As String = Plugin.L("ViewsNewTemplateName")  ' "New"
+    ' The name itself, or with the first number that no template has taken.
+    Private Shared Function FreeTemplateName(baseName As String) As String
         Dim candidateName As String = baseName
         Dim n As Integer = 2
         While Plugin.View.BrowseTemplates.Any(Function(tmpl) String.Equals(tmpl.Name, candidateName, StringComparison.OrdinalIgnoreCase))
             candidateName = baseName & " (" & n.ToString() & ")"
             n += 1
         End While
+        Return candidateName
+    End Function
+
+    ' Template buttons.
+    ' Create a new path set immediately - no popup. Name starts as "New", "New (2)", ...
+    ' auto-uniquified so the create button always succeeds. User then edits the Name field
+    ' in the editor to rename.
+    Private Sub btnLibPthTemplateNew_Click(sender As Object, e As EventArgs)
+        Dim candidateName As String = FreeTemplateName(Plugin.L("ViewsNewTemplateName"))  ' "New"
         ' New templates are always Standard: the Reserved band is a closed set (Radio +
         ' Podcasts, permanently paired with their nodes) - a user-created template in those
         ' categories could never be applied to anything.
@@ -1484,7 +1702,7 @@ Partial Friend NotInheritable Class SettingsDialog
         If IsFirstOfCategory(e.Index) Then
             ' Band header row - same height as a template row, label vertically centred.
             Dim bandRect As New System.Drawing.Rectangle(e.Bounds.Left, top, e.Bounds.Width, rowH)
-            Using br As New System.Drawing.SolidBrush(System.Drawing.SystemColors.ControlLight)
+            Using br As New System.Drawing.SolidBrush(If(skin Is Nothing, System.Drawing.SystemColors.ControlLight, skin.Raised))
                 g.FillRectangle(br, bandRect)
             End Using
             Using f As New System.Drawing.Font(Me.lstLibPthTemplate.Font, System.Drawing.FontStyle.Bold)
@@ -1497,10 +1715,10 @@ Partial Friend NotInheritable Class SettingsDialog
         ' already says "unused").
         Dim itemRect As New System.Drawing.Rectangle(e.Bounds.Left, top, e.Bounds.Width, rowH)
         Dim selected As Boolean = (e.State And System.Windows.Forms.DrawItemState.Selected) <> 0
-        Using bg As New System.Drawing.SolidBrush(If(selected, System.Drawing.SystemColors.Highlight, Me.lstLibPthTemplate.BackColor))
+        Using bg As New System.Drawing.SolidBrush(If(Not selected, Me.lstLibPthTemplate.BackColor, If(skin Is Nothing, System.Drawing.SystemColors.Highlight, skin.Accent)))
             g.FillRectangle(bg, itemRect)
         End Using
-        Dim fg As System.Drawing.Color = If(selected, System.Drawing.SystemColors.HighlightText, Me.lstLibPthTemplate.ForeColor)
+        Dim fg As System.Drawing.Color = If(Not selected, Me.lstLibPthTemplate.ForeColor, If(skin Is Nothing, System.Drawing.SystemColors.HighlightText, skin.AccentText))
         Dim usage As Integer = TemplateUsageCount(t.Key)
         Dim rowText As String = If(usage > 0, t.Name & " (" & usage.ToString() & ")", t.Name)
         System.Windows.Forms.TextRenderer.DrawText(g, rowText, Me.lstLibPthTemplate.Font, New System.Drawing.Rectangle(itemRect.Left + 6, itemRect.Top, itemRect.Width - 6, itemRect.Height), fg, textFlags)
@@ -1537,7 +1755,7 @@ Partial Friend NotInheritable Class SettingsDialog
     End Sub
 
     ' Delete is gated on use: the button is disabled while any node follows the template
-    ' (UpdateTemplateDeleteButtonState), so no follower can ever be orphaned by a delete.
+    ' (UpdateTemplateButtons), so no follower can ever be orphaned by a delete.
     ' That gate is also what protects the Radio/Podcasts category anchors - their nodes
     ' always follow a template of their category, so the last one is never deletable.
     Private Sub btnLibPthTemplateDelete_Click(sender As Object, e As EventArgs)
@@ -1561,10 +1779,27 @@ Partial Friend NotInheritable Class SettingsDialog
     End Function
 
     ' Enable Delete only when the selected template is followed by no node. The row's own
-    ' "(n)" usage suffix explains a disabled button at a glance.
-    Private Sub UpdateTemplateDeleteButtonState()
+    ' "(n)" usage suffix explains a disabled button at a glance. Only a Standard template can
+    ' be duplicated: the Reserved ones are a closed set.
+    Private Sub UpdateTemplateButtons()
         Me.btnLibPthTemplateDelete.Enabled =
             viewsEditingTemplate IsNot Nothing AndAlso TemplateUsageCount(viewsEditingTemplate.Key) = 0
+        Me.btnLibPthTemplateDuplicate.Enabled =
+            viewsEditingTemplate IsNot Nothing AndAlso viewsEditingTemplate.Category = Plugin.PathCategory.Standard
+    End Sub
+
+    ' The copy goes right after its source, with the same paths; no node follows it yet.
+    Private Sub btnLibPthTemplateDuplicate_Click(sender As Object, e As EventArgs)
+        Dim source As Plugin.BrowseTemplate = viewsEditingTemplate
+        If source Is Nothing OrElse source.Category <> Plugin.PathCategory.Standard Then Return
+        Dim copy As New Plugin.BrowseTemplate With {
+            .Key = Guid.NewGuid().ToString("N"),
+            .Name = FreeTemplateName(String.Format(Plugin.L("CopyName"), source.Name)),
+            .Category = source.Category,
+            .Paths = Plugin.View.ClonePaths(source.Paths)
+        }
+        Plugin.View.BrowseTemplates.Insert(Plugin.View.BrowseTemplates.IndexOf(source) + 1, copy)
+        RefreshTemplateCombo(copy.Name)
     End Sub
 
     ' Apply is only meaningful for Standard templates: the Radio and Podcasts nodes are
@@ -1625,6 +1860,19 @@ Partial Friend NotInheritable Class SettingsDialog
         viewsEditingTemplate.Paths = list.ToArray()
         RefreshPathsList()
         PropagateTemplateEdit()
+    End Sub
+
+    ' The copy goes right after its source and is selected, ready to be changed.
+    Private Sub btnLibPthDuplicate_Click(sender As Object, e As EventArgs)
+        Dim source As Plugin.BrowsePath = GetSelectedPath()
+        If source Is Nothing Then Return
+        Dim target As Integer = Me.lstLibPthList.SelectedIndex + 1
+        Dim list As New List(Of Plugin.BrowsePath)(viewsEditingTemplate.Paths)
+        list.Insert(target, Plugin.View.ClonePaths(New Plugin.BrowsePath() {source})(0))
+        viewsEditingTemplate.Paths = list.ToArray()
+        RefreshPathsList()
+        PropagateTemplateEdit()
+        Me.lstLibPthList.SelectedIndex = target
     End Sub
 
     ' Reorder the selected path up/down in the editing template. No-op if the move would go
@@ -1745,7 +1993,7 @@ Partial Friend NotInheritable Class SettingsDialog
             Dim b As Plugin.EndpointBinding = Plugin.View.GetBinding(info.Id)
             If b Is Nothing Then Continue For
             setter(b)
-            Dim nodeColor As System.Drawing.Color = If(b.Exposed, System.Drawing.SystemColors.WindowText, System.Drawing.SystemColors.GrayText)
+            Dim nodeColor As System.Drawing.Color = If(b.Exposed, System.Drawing.Color.Empty, System.Drawing.SystemColors.GrayText)
             n.ForeColor = nodeColor
             ' Path-children mirror the endpoint's exposed colour (black when visible, grey when hidden).
             For Each child As System.Windows.Forms.TreeNode In n.Nodes
@@ -1868,7 +2116,7 @@ Partial Friend NotInheritable Class SettingsDialog
             If available Then
                 Dim binding As Plugin.EndpointBinding = Plugin.View.GetBinding(info.Id)
                 Dim exposed As Boolean = If(binding Is Nothing, True, binding.Exposed)
-                col = If(exposed, System.Drawing.SystemColors.WindowText, System.Drawing.SystemColors.GrayText)
+                col = If(exposed, System.Drawing.Color.Empty, System.Drawing.SystemColors.GrayText)
             Else
                 ' Unavailable for this category - clear any pending check and grey it.
                 n.StateImageIndex = StateUnchecked
@@ -2008,6 +2256,7 @@ Partial Friend NotInheritable Class SettingsDialog
             dlg.Controls.AddRange(New System.Windows.Forms.Control() {lbl, txt, okBtn, cancelBtn})
             dlg.AcceptButton = okBtn
             dlg.CancelButton = cancelBtn
+            If skin IsNot Nothing Then skin.Apply(dlg)
             If dlg.ShowDialog(Me) = System.Windows.Forms.DialogResult.OK Then
                 Return txt.Text.Trim()
             End If
@@ -2016,19 +2265,31 @@ Partial Friend NotInheritable Class SettingsDialog
     End Function
 
     Private Sub btnDevAddProfile_Click(sender As Object, e As EventArgs)
-        Dim profile As New Plugin.StreamingProfile(Plugin.L("NewProfileName"))
+        UpdateCurrentStreamingProfile()
+        Dim profile As New Plugin.StreamingProfile(Plugin.L("NewProfileName")) With {.Category = Plugin.DeviceCategory.Other}
         Plugin.Settings.StreamingProfiles.Add(profile)
-        Me.lstDevStreamingProfiles.Items.Add(profile)
-        Me.lstDevStreamingProfiles.SelectedIndex = Me.lstDevStreamingProfiles.Items.Count - 1
+        SelectProfile(profile)
         Me.txtDevUserAgent.Text = Plugin.L("txtDevUserAgent")
+        FillProfileTree()
+    End Sub
+
+    Private Sub btnDevDuplicateProfile_Click(sender As Object, e As EventArgs)
+        Dim source As Plugin.StreamingProfile = SelectedProfile()
+        If source Is Nothing Then Return
+        UpdateCurrentStreamingProfile()
+        ' After its source, which so keeps winning until the copy's text is made more precise.
+        Dim profile As Plugin.StreamingProfile = source.Duplicate(String.Format(Plugin.L("CopyName"), source.ProfileName))
+        Plugin.Settings.StreamingProfiles.Insert(Plugin.Settings.StreamingProfiles.IndexOf(source) + 1, profile)
+        SelectProfile(profile)
+        FillProfileTree()
     End Sub
 
     Private Sub btnDevRemoveProfile_Click(sender As Object, e As EventArgs)
-        Dim index As Integer = Me.lstDevStreamingProfiles.SelectedIndex
+        Dim index As Integer = Plugin.Settings.StreamingProfiles.IndexOf(lastProfile)
         If index > 0 Then
-            Me.lstDevStreamingProfiles.SelectedIndex = index - 1
             Plugin.Settings.StreamingProfiles.RemoveAt(index)
-            Me.lstDevStreamingProfiles.Items.RemoveAt(index)
+            SelectProfile(Plugin.Settings.StreamingProfiles(index - 1))
+            FillProfileTree()
         End If
     End Sub
 
@@ -2042,89 +2303,169 @@ Partial Friend NotInheritable Class SettingsDialog
     End Sub
 
     Private Sub btnDbgView_Click(sender As Object, e As EventArgs)
-        Process.Start("notepad.exe", """" & Plugin.mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat""")
+        Process.Start("notepad.exe", """" & Plugin.LogFile.Path & """")
     End Sub
 
-    ' Scan UpnpErrorLog.dat backwards for the most recent "LazyQuery" line and paste
-    ' its query payload into the XML input box, ready to re-run with the Run button.
-    ' Log line format: "<gap>; <counter> LazyQuery - [<context>] returned=<bool> count=<n>  Q: <query>"
+    Private Sub btnDbgSave_Click(sender As Object, e As EventArgs)
+        Dim zipPath As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "UPnP diagnostics " & DateTime.Now.ToString("yyyy-MM-dd HHmmss") & ".zip")
+        Me.Cursor = Cursors.WaitCursor
+        Try
+            Plugin.Diagnostics.Save(zipPath)
+        Catch ex As Exception
+            MessageBox.Show(Me, String.Format(Plugin.L("DiagFailed"), ex.Message), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        Finally
+            Me.Cursor = Cursors.Default
+        End Try
+        Dim message As String = String.Format(Plugin.L("DiagSaved"), zipPath)
+        If Not Plugin.Settings.LogDebugInfo Then message &= vbLf & vbLf & Plugin.L("DiagLogOff")
+        MessageBox.Show(Me, message, Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+    End Sub
+
+    ' Paste the query of the most recent log entry that holds one into the XML input box, ready to
+    ' re-run with the Run button.
     Private Sub btnDbgReadLastQuery_Click(sender As Object, e As EventArgs)
         Try
-            Dim path As String = Plugin.mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat"
-            If Not IO.File.Exists(path) Then
-                Me.lblDbgXmlStatus.Text = "Log file not found"
+            If Not IO.File.Exists(Plugin.LogFile.Path) Then
+                Me.lblDbgQryStatus.Text = "Log file not found"
                 Return
             End If
-            Dim found As String = Nothing
-            ' Read lines, scan from end. ReadAllLines is fine - log isn't huge in practice
-            ' and even a 5MB log is sub-100ms.
-            Dim lines() As String = IO.File.ReadAllLines(path)
-            For i As Integer = lines.Length - 1 To 0 Step -1
-                Dim line As String = lines(i)
-                Dim tag As String = " LazyQuery - "
-                Dim tagIdx As Integer = line.IndexOf(tag, StringComparison.Ordinal)
-                If tagIdx < 0 Then Continue For
-                Dim qMarkerIdx As Integer = line.IndexOf("  Q: ", tagIdx, StringComparison.Ordinal)
-                If qMarkerIdx < 0 Then Continue For
-                found = line.Substring(qMarkerIdx + "  Q: ".Length)
-                Exit For
-            Next
-            If found Is Nothing Then
-                Me.lblDbgXmlStatus.Text = "No LazyQuery entries in log (toggle 'log debug information')"
+            Dim query As String = Plugin.LogFile.LastQuery()
+            If query Is Nothing Then
+                Me.lblDbgQryStatus.Text = "No LazyQuery entries in log (toggle 'log debug information')"
                 Return
             End If
-            ' Pretty-print XML for readability. Plain "domain=…" queries aren't XML -
-            ' XDocument.Parse will throw, and we keep the original string.
-            Dim pretty As String = found
-            Try
-                Dim doc As XDocument = XDocument.Parse(found)
-                pretty = doc.ToString(SaveOptions.None)
-            Catch
-                ' Not XML - leave as-is.
-            End Try
-            Me.txtDbgXmlInput.Text = pretty
-            Me.lblDbgXmlStatus.Text = "Loaded last query (length=" & found.Length & ")"
+            ShowQuery(query)
         Catch ex As Exception
-            Me.lblDbgXmlStatus.Text = "Read failed: " & ex.Message
+            Me.lblDbgQryStatus.Text = "Read failed: " & ex.Message
         End Try
     End Sub
 
-    ' Truncate UpnpErrorLog.dat. Useful when starting a new debug session - old noise
+    Private Function IsInLogFilter(columns As String()) As Boolean
+        If Me.rdoDbgLogQueries.Checked AndAlso Plugin.LogFile.QueryOf(columns) Is Nothing Then Return False
+        If Me.rdoDbgLogErrors.Checked AndAlso Not Plugin.LogFile.IsError(columns) Then Return False
+        Return Plugin.LogFile.Mentions(columns, Me.txtDbgLogFilter.Text.Trim())
+    End Function
+
+    ' A double-click on an entry that holds a query opens it in the query tab.
+    Private Sub lvwDbgLog_ItemActivate(sender As Object, e As EventArgs)
+        If Me.lvwDbgLog.SelectedItems.Count = 0 Then Return
+        Dim query As String = Plugin.LogFile.QueryOf(DirectCast(Me.lvwDbgLog.SelectedItems(0).Tag, String()))
+        If query Is Nothing Then Return
+        ShowQuery(query)
+        Me.tbcDebug.SelectedTab = Me.tabDbgQry
+    End Sub
+
+    ' The same two commands on a right click, for where the keys do not get through.
+    Private Sub AddLogMenu()
+        Dim menu As New System.Windows.Forms.ContextMenuStrip()
+        Dim copy As New System.Windows.Forms.ToolStripMenuItem(Plugin.L("mnuDbgCopy"), Nothing, Sub(sender, e) CopyLogSelection()) With {.ShortcutKeyDisplayString = "Ctrl+C"}
+        Dim selectAll As New System.Windows.Forms.ToolStripMenuItem(Plugin.L("mnuDbgSelectAll"), Nothing, Sub(sender, e) SelectWholeLog()) With {.ShortcutKeyDisplayString = "Ctrl+A"}
+        menu.Items.Add(copy)
+        menu.Items.Add(selectAll)
+        AddHandler menu.Opening, Sub(sender, e) copy.Enabled = (Me.lvwDbgLog.SelectedItems.Count > 0)
+        If skin IsNot Nothing Then skin.ApplyMenu(menu)
+        Me.lvwDbgLog.ContextMenuStrip = menu
+        AddHandler Me.FormClosed, Sub(sender, e) menu.Dispose()
+    End Sub
+
+    Private Sub SelectWholeLog()
+        For Each row As ListViewItem In Me.lvwDbgLog.Items
+            row.Selected = True
+        Next row
+    End Sub
+
+    ' The selected entries as they stand in the file, oldest first.
+    Private Sub CopyLogSelection()
+        If Me.lvwDbgLog.SelectedItems.Count = 0 Then Return
+        Dim lines As New List(Of String)
+        For Each row As ListViewItem In Me.lvwDbgLog.SelectedItems
+            lines.Insert(0, Plugin.LogFile.Line(DirectCast(row.Tag, String())))
+        Next row
+        Try
+            System.Windows.Forms.Clipboard.SetText(String.Join(vbCrLf, lines))
+        Catch ex As Exception
+            Plugin.LogError(ex, "DebugLog.Copy")
+        End Try
+    End Sub
+
+    Private Sub ShowQuery(query As String)
+        ' Pretty-print XML for readability. Plain "domain=…" queries aren't XML -
+        ' XDocument.Parse will throw, and we keep the original string.
+        Dim pretty As String = query
+        Try
+            pretty = XDocument.Parse(query).ToString(SaveOptions.None)
+        Catch
+            ' Not XML - leave as-is.
+        End Try
+        Me.txtDbgQryInput.Text = pretty
+        Me.lblDbgQryStatus.Text = "Loaded query (length=" & query.Length & ")"
+    End Sub
+
+    ' The latest log entries, newest first, re-read while their tab is shown.
+    Private Sub RefreshLogList()
+        If Me.tbcMain.SelectedTab IsNot Me.tabDebug OrElse Me.tbcDebug.SelectedTab IsNot Me.tabDbgLog Then Return
+        Dim entries As List(Of String())
+        Try
+            entries = Plugin.LogFile.Latest(100, AddressOf IsInLogFilter)
+        Catch ex As IO.IOException
+            Return  ' being written or cleared just now; the next tick reads it
+        End Try
+        ' Rebuilt only on a change, so the list does not flicker or lose its scroll position.
+        Dim shown As String = String.Join(vbLf, entries.Select(Function(columns) String.Join(vbTab, columns)))
+        If shown = logShown Then Return
+        logShown = shown
+        ' Selected entries stay selected: a second click lands on what the first one did, and a
+        ' selection about to be copied survives new entries.
+        Dim selected As New HashSet(Of String)(Me.lvwDbgLog.SelectedItems.Cast(Of ListViewItem)().Select(Function(item) String.Join(vbTab, DirectCast(item.Tag, String()))))
+        Dim focused As ListViewItem = Nothing
+        Me.lvwDbgLog.BeginUpdate()
+        Me.lvwDbgLog.Items.Clear()
+        For Each columns As String() In entries
+            ' The date is left out: the list shows what has just happened.
+            Dim time As String = columns(0).Substring(columns(0).IndexOf(" "c) + 1)
+            Dim row As New ListViewItem(New String() {time, columns(1), columns(2), columns(3), columns(4), columns(5)}) With {.Tag = columns, .ToolTipText = columns(5)}
+            Me.lvwDbgLog.Items.Add(row)
+            If selected.Contains(String.Join(vbTab, columns)) Then
+                row.Selected = True
+                If focused Is Nothing Then focused = row
+            End If
+        Next columns
+        If focused IsNot Nothing Then
+            focused.Focused = True
+            focused.EnsureVisible()
+        End If
+        Me.lvwDbgLog.EndUpdate()
+    End Sub
+
+    ' Empty the log. Useful when starting a new debug session - old noise
     ' gets in the way of seeing the queries you're investigating right now.
     Private Sub btnDbgClearLog_Click(sender As Object, e As EventArgs)
         Try
-            Dim path As String = Plugin.mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat"
-            IO.File.WriteAllText(path, "")
+            Plugin.LogFile.Clear()
         Catch ex As Exception
             System.Windows.Forms.MessageBox.Show(Me, "Could not clear log: " & ex.Message, "Debug", System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Warning)
         End Try
     End Sub
 
-    ' URLs from the most recent successful debugXmlRunButton run - used by the
-    ' "Fetch tags for first N" follow-up button. Held on the form so the user can
-    ' run a query, look at the URLs, then dig into specific track tags without
-    ' re-running the (potentially slow) query.
-    Private debugXmlLastUrls() As String = New String() {}
-
     ' Submit the XML in debugXmlInputBox to Library_QueryFilesEx and display the
-    ' result. Accepts EITHER a smart-playlist XML blob OR a plain "domain=…" query
+    ' result, with the tags of the first tracks found. Accepts EITHER a smart-playlist XML blob OR a plain "domain=…" query
     ' string (whichever the user pastes). No transformation - what's in the box is
     ' what gets sent verbatim, so we see EXACTLY what MB does.
     Private Sub btnDbgXmlRun_Click(sender As Object, e As EventArgs)
-        Dim query As String = If(Me.txtDbgXmlInput.Text, "").Trim()
+        Dim query As String = If(Me.txtDbgQryInput.Text, "").Trim()
         Dim urls() As String = Nothing
         Dim ok As Boolean = False
         Try
             ok = Plugin.mbApiInterface.Library_QueryFilesEx(query, urls)
         Catch ex As Exception
-            Me.lblDbgXmlStatus.Text = "Exception: " & ex.Message
-            Me.txtDbgXmlResults.Text = ""
-            debugXmlLastUrls = New String() {}
+            Me.lblDbgQryStatus.Text = "Exception: " & ex.Message
+            Me.txtDbgQryResults.Text = ""
+            Me.txtDbgQryTagsResult.Text = ""
             Return
         End Try
         If urls Is Nothing Then urls = New String() {}
-        debugXmlLastUrls = urls
-        Me.lblDbgXmlStatus.Text = "returned=" & ok.ToString() & "  count=" & urls.Length
+        Me.lblDbgQryStatus.Text = "returned=" & ok.ToString() & "  count=" & urls.Length
         ' Cap displayed list at 200 lines so a 10k-result query doesn't freeze the textbox.
         Dim cap As Integer = Math.Min(urls.Length, 200)
         Dim sb As New System.Text.StringBuilder
@@ -2132,22 +2473,16 @@ Partial Friend NotInheritable Class SettingsDialog
             sb.AppendLine("[" & i & "] " & urls(i))
         Next
         If urls.Length > cap Then sb.AppendLine("…(" & (urls.Length - cap) & " more not shown)")
-        Me.txtDbgXmlResults.Text = sb.ToString()
-        Me.txtDbgXmlTagsResult.Text = ""
+        Me.txtDbgQryResults.Text = sb.ToString()
+        Me.txtDbgQryTagsResult.Text = TagsOfFirstTracks(urls, 5)
     End Sub
 
-    ' Fetch the full 80-tag block via Library_GetFileTags for the first few URLs
-    ' from the last query, dumping every field labelled. Lets the user verify what
-    ' the lazy code paths actually receive per track (vs what they expect).
-    Private Sub btnDbgXmlFetchTags_Click(sender As Object, e As EventArgs)
-        If debugXmlLastUrls Is Nothing OrElse debugXmlLastUrls.Length = 0 Then
-            Me.txtDbgXmlTagsResult.Text = "Run a query first."
-            Return
-        End If
-        Dim n As Integer = Math.Min(5, debugXmlLastUrls.Length)
+    ' Every tag of the first tracks, each field labelled: what the plugin actually receives per track.
+    Private Function TagsOfFirstTracks(urls() As String, count As Integer) As String
+        Dim n As Integer = Math.Min(count, urls.Length)
         Dim sb As New System.Text.StringBuilder
         For i As Integer = 0 To n - 1
-            Dim url As String = debugXmlLastUrls(i)
+            Dim url As String = urls(i)
             sb.AppendLine("=== Track " & i & ": " & url)
             ' Iterate every MetaDataType value with a positive int code (skip None=0
             ' and reserved/extension values that MB rejects). Use Library_GetFileTag
@@ -2167,8 +2502,8 @@ Partial Friend NotInheritable Class SettingsDialog
             Next
             sb.AppendLine()
         Next
-        Me.txtDbgXmlTagsResult.Text = sb.ToString()
-    End Sub
+        Return sb.ToString()
+    End Function
 
     ' ===== Update notification (bottom-left) =====
     ' Mirrors the Electron apps' banner: poll the version-only beacon on a background
@@ -2248,6 +2583,84 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.Close()
     End Sub
 
+    ' A backup is one zip of the two files that hold everything the user set up: the settings and the
+    ' browse views. It is what was last saved, not what is typed in the dialog and not yet saved.
+    Private Const SettingsFileName As String = "UPnPSettings.ini"
+    Private Const ViewFileName As String = "UPnPView.ini"
+
+    Private Sub btnBackup_Click(sender As Object, e As EventArgs)
+        Using dialog As New SaveFileDialog With {.Filter = Plugin.L("BackupFileFilter"), .FileName = "MusicBeeUPnP-" & DateTime.Now.ToString("yyyyMMdd") & ".zip", .DefaultExt = "zip", .OverwritePrompt = True}
+            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            Try
+                Dim folder As String = Plugin.mbApiInterface.Setting_GetPersistentStoragePath()
+                Using archive As New System.IO.Compression.ZipArchive(New IO.FileStream(dialog.FileName, IO.FileMode.Create), System.IO.Compression.ZipArchiveMode.Create)
+                    For Each name As String In New String() {SettingsFileName, ViewFileName}
+                        If Not IO.File.Exists(folder & name) Then Continue For
+                        Using source As New IO.FileStream(folder & name, IO.FileMode.Open, IO.FileAccess.Read, IO.FileShare.ReadWrite), target As IO.Stream = archive.CreateEntry(name).Open()
+                            source.CopyTo(target)
+                        End Using
+                    Next name
+                End Using
+                MessageBox.Show(Me, String.Format(Plugin.L("BackupSaved"), dialog.FileName), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Catch ex As Exception
+                Plugin.LogError(ex, "Backup")
+                MessageBox.Show(Me, String.Format(Plugin.L("BackupFailed"), ex.Message), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            End Try
+        End Using
+    End Sub
+
+    ' Puts a backup's files in place of the current ones, which are kept beside them. The running plugin
+    ' holds the old values in memory, so this closes without saving and asks for a restart.
+    Private Sub btnRestore_Click(sender As Object, e As EventArgs)
+        Using dialog As New OpenFileDialog With {.Filter = Plugin.L("BackupFileFilter"), .CheckFileExists = True}
+            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+            Dim files As New Dictionary(Of String, Byte())(StringComparer.OrdinalIgnoreCase)
+            Try
+                Using archive As New System.IO.Compression.ZipArchive(New IO.FileStream(dialog.FileName, IO.FileMode.Open, IO.FileAccess.Read))
+                    For Each entry As System.IO.Compression.ZipArchiveEntry In archive.Entries
+                        If Not String.Equals(entry.FullName, SettingsFileName, StringComparison.OrdinalIgnoreCase) AndAlso Not String.Equals(entry.FullName, ViewFileName, StringComparison.OrdinalIgnoreCase) Then Continue For
+                        Using input As IO.Stream = entry.Open(), buffer As New IO.MemoryStream()
+                            input.CopyTo(buffer)
+                            files(entry.FullName) = buffer.ToArray()
+                        End Using
+                    Next entry
+                End Using
+                ' Only a file that reads as what it claims to be is put in place.
+                If files.Count = 0 OrElse Not IsReadable(files, SettingsFileName, GetType(Plugin.UPnPSettingsXmlData)) OrElse Not IsReadable(files, ViewFileName, GetType(Plugin.UPnPViewXmlData)) Then
+                    MessageBox.Show(Me, Plugin.L("RestoreInvalid"), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    Return
+                End If
+                If MessageBox.Show(Me, Plugin.L("RestoreConfirm"), Plugin.L("MessageBoxTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
+                Dim folder As String = Plugin.mbApiInterface.Setting_GetPersistentStoragePath()
+                For Each pair As KeyValuePair(Of String, Byte()) In files
+                    If IO.File.Exists(folder & pair.Key) Then IO.File.Copy(folder & pair.Key, folder & pair.Key & ".before-restore", True)
+                    IO.File.WriteAllBytes(folder & pair.Key, pair.Value)
+                Next pair
+            Catch ex As Exception
+                Plugin.LogError(ex, "Restore")
+                MessageBox.Show(Me, String.Format(Plugin.L("RestoreFailed"), ex.Message), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Return
+            End Try
+        End Using
+        Plugin.RestartRequired = True
+        MessageBox.Show(Me, Plugin.L("RestoreDone"), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+        isDirty = False
+        Me.Close()
+    End Sub
+
+    ' A file the backup does not hold is fine: it is just not restored.
+    Private Shared Function IsReadable(files As Dictionary(Of String, Byte()), name As String, type As Type) As Boolean
+        Dim bytes As Byte() = Nothing
+        If Not files.TryGetValue(name, bytes) Then Return True
+        Try
+            Using stream As New IO.MemoryStream(bytes)
+                Return New System.Xml.Serialization.XmlSerializer(type).Deserialize(stream) IsNot Nothing
+            End Using
+        Catch ex As Exception
+            Return False
+        End Try
+    End Function
+
     Private Sub btnSave_Click(sender As Object, e As EventArgs)
         isDirty = False
         SaveSettings()
@@ -2271,8 +2684,9 @@ Partial Friend NotInheritable Class SettingsDialog
                 Plugin.Settings.ServerPort = 9779
             End If
             Plugin.Settings.MaxConnections = CInt(Me.numSrvMaxConnections.Value)
-            Plugin.Settings.DefaultProfileIndex = Me.lstDevStreamingProfiles.SelectedIndex
+            Plugin.Settings.DefaultProfileIndex = Plugin.Settings.StreamingProfiles.IndexOf(lastProfile)
             UpdateCurrentStreamingProfile()
+            FillProfileTree()
             Plugin.Settings.EnableContentAccess = Me.chkSrvEnableBrowse.Checked
             Plugin.Settings.ServerUpdatePlayStatistics = Me.chkLibOptSubmitPlayStats.Checked
             Plugin.Settings.ServerNoScrobble = Me.chkLibOptNoScrobble.Checked
@@ -2292,8 +2706,9 @@ Partial Friend NotInheritable Class SettingsDialog
             ' BucketNodes / BucketTrigger are compile-time constants now (legacy Music tree only).
             Plugin.Settings.BandwidthConstrained = Me.chkPbkBandwidthIsConstrained.Checked
             Plugin.Settings.ForceNativeStreamForRadio = Me.chkPbkForceNativeStreamForRadio.Checked
-            Plugin.Settings.LogDebugInfo = Me.chkDbgInfo.Checked
-            Plugin.Settings.ClearLogOnStartup = Me.chkDbgClearLogOnStartup.Checked
+            Plugin.Settings.LogDebugInfo = Me.chkDbgLogInfo.Checked
+            Plugin.Settings.ClearLogOnStartup = Me.chkDbgLogClearOnStartup.Checked
+            Plugin.Settings.FollowMusicBeeSkin = (Me.cboGenTheme.SelectedIndex = 1)
             Plugin.Settings.SaveSettings()
             ' Detect restart-required settings that diverged from their snapshotted runtime
             ' values. Once flipped, Plugin.RestartRequired stays True until MusicBee restart
@@ -2345,8 +2760,13 @@ Partial Friend NotInheritable Class SettingsDialog
         End Try
     End Sub
 
-    Private Function UpdateCurrentStreamingProfile() As Plugin.StreamingProfile
-        Dim profile As Plugin.StreamingProfile = DirectCast(Me.lstDevStreamingProfiles.Items(lastProfileIndex), Plugin.StreamingProfile)
+    Private Sub UpdateCurrentStreamingProfile()
+        Dim profile As Plugin.StreamingProfile = lastProfile
+        ' Category and sub-category first: unset, they are looked up by the name the profile still has.
+        If Plugin.Settings.StreamingProfiles.IndexOf(profile) > 0 Then
+            profile.Category = Plugin.DeviceCategory.FromDisplayName(Me.cboDevCategory.Text.Trim())
+            profile.SubCategory = Me.cboDevSubCategory.Text.Trim()
+        End If
         profile.ProfileName = Me.txtDevProfileName.Text
         profile.UserAgents = Me.txtDevUserAgent.Text.Split(New Char() {"|"c}, StringSplitOptions.RemoveEmptyEntries)
         For index As Integer = 0 To profile.UserAgents.Length - 1
@@ -2379,14 +2799,14 @@ Partial Friend NotInheritable Class SettingsDialog
         profile.DoNotUseRawPcm = Me.chkDevDoNotUseRawPcm.Checked
         profile.ForceLittleEndianPcm = Me.chkDevForceLittleEndianPcm.Checked
         profile.ContentLength = DirectCast(Me.cboDevContentLength.SelectedIndex, Plugin.ContentLengthMode)
+        profile.ForceMp3Mime = Me.chkDevForceMp3Mime.Checked
         profile.ForceNativeStream = Me.chkDevForceNativeStream.Checked
         profile.ForceTranscoding = Me.chkDevForceTranscoding.Checked
         profile.EnableNextUri = Me.chkDevEnableNextUri.Checked
         profile.DoNotClearNextUri = Me.chkDevDoNotClearNextUri.Checked
         profile.EnableSoundEffects = Me.chkDevEnableSoundEffects.Checked
         profile.EnableReplayGain = Me.chkDevEnableReplayGain.Checked
-        Return profile
-    End Function
+    End Sub
 
     ' ===== Post-designer wiring =====
     ' Everything below was inline in the hand-written InitializeComponent before the designer
@@ -2405,27 +2825,40 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.tabGeneral.Text = Plugin.L("tabGeneral")
         Me.tabPlayback.Text = Plugin.L("tabPlayback")
         Me.tabProfiles.Text = Plugin.L("tabProfiles")
+        Me.tabLibrary.Text = Plugin.L("tabLibrary")
         Me.tabLibraryGeneral.Text = Plugin.L("tabLibraryGeneral")
         Me.tabLibraryPaths.Text = Plugin.L("tabLibraryPaths")
         Me.tabUPnPPaths.Text = Plugin.L("tabUPnPPaths")
         Me.tabUPnPView.Text = Plugin.L("tabUPnPView")
         Me.tabDebug.Text = Plugin.L("tabDebug")
-        Me.tabEncoders.Text = Plugin.L("tabEncoders")
-        Me.tabStats.Text = Plugin.L("tabStats")
-        Me.lblStatServer.Text = Plugin.L("lblStatServer")
-        Me.lblStatRenderer.Text = Plugin.L("lblStatRenderer")
-        Me.lblEncIntro.Text = Plugin.L("lblEncIntro")
-        Me.colEncFormat.Text = Plugin.L("colEncFormat")
-        Me.colEncProgram.Text = Plugin.L("colEncProgram")
-        Me.colEncVersion.Text = Plugin.L("colEncVersion")
-        Me.colEncCurrent.Text = Plugin.L("colEncCurrent")
-        Me.colEncDownload.Text = Plugin.L("colEncDownload")
-        Me.colEncBuild.Text = Plugin.L("colEncBuild")
-        Me.btnEncOpenFolder.Text = Plugin.L("btnEncOpenFolder")
-        Me.btnDbgClearLog.Text = Plugin.L("btnDbgClearLog")
-        Me.btnDbgReadLastQuery.Text = Plugin.L("btnDbgReadLastQuery")
-        Me.btnDbgXmlRun.Text = Plugin.L("btnDbgXmlRun")
-        Me.btnDbgXmlFetchTags.Text = Plugin.L("btnDbgXmlFetchTags")
+        Me.tabDbgQry.Text = Plugin.L("tabDbgQry")
+        Me.tabDbgLog.Text = Plugin.L("tabDbgLog")
+        Me.lblGenTheme.Text = Plugin.L("lblGenTheme")
+        Me.lblGenThemeHint.Text = Plugin.L("lblGenThemeHint")
+        Me.cboGenTheme.Items.AddRange(New Object() {Plugin.L("ThemeWindows"), Plugin.L("ThemeMusicBee")})
+        Me.rdoDbgLogAll.Text = Plugin.L("rdoDbgLogAll")
+        Me.rdoDbgLogQueries.Text = Plugin.L("rdoDbgLogQueries")
+        Me.rdoDbgLogErrors.Text = Plugin.L("rdoDbgLogErrors")
+        Me.lblDbgLogFilter.Text = Plugin.L("lblDbgLogFilter")
+        Me.colDbgTime.Text = Plugin.L("colDbgTime")
+        Me.colDbgLevel.Text = Plugin.L("colDbgLevel")
+        Me.colDbgEvent.Text = Plugin.L("colDbgEvent")
+        Me.colDbgRequest.Text = Plugin.L("colDbgRequest")
+        Me.colDbgDevice.Text = Plugin.L("colDbgDevice")
+        Me.colDbgMessage.Text = Plugin.L("colDbgMessage")
+        Me.tabDbgEnc.Text = Plugin.L("tabDbgEnc")
+        Me.lblDbgEncIntro.Text = Plugin.L("lblDbgEncIntro")
+        Me.colDbgEncFormat.Text = Plugin.L("colDbgEncFormat")
+        Me.colDbgEncProgram.Text = Plugin.L("colDbgEncProgram")
+        Me.colDbgEncVersion.Text = Plugin.L("colDbgEncVersion")
+        Me.colDbgEncCurrent.Text = Plugin.L("colDbgEncCurrent")
+        Me.colDbgEncDownload.Text = Plugin.L("colDbgEncDownload")
+        Me.colDbgEncBuild.Text = Plugin.L("colDbgEncBuild")
+        Me.colDbgEncTest.Text = Plugin.L("colDbgEncTest")
+        Me.btnDbgEncOpenFolder.Text = Plugin.L("btnDbgEncOpenFolder")
+        Me.btnDbgLogClear.Text = Plugin.L("btnDbgLogClear")
+        Me.btnDbgQryReadLast.Text = Plugin.L("btnDbgQryReadLast")
+        Me.btnDbgQryRun.Text = Plugin.L("btnDbgQryRun")
         Me.tabDevice.Text = Plugin.L("tabDevice")
         Me.tabTranscoding.Text = Plugin.L("tabTranscoding")
         Me.tabAdvanced.Text = Plugin.L("tabAdvanced")
@@ -2465,8 +2898,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkLibViwVisible.Text = Plugin.L("chkLibViwVisible")
         Me.chkLibViwTopLevel.Text = Plugin.L("chkLibViwTopLevel")
         Me.lblDevStreamingProfiles.Text = Plugin.L("lblDevStreamingProfiles")
-        Me.btnDevAddProfile.Text = Plugin.L("btnDevAddProfile")
-        Me.btnDevRemoveProfile.Text = Plugin.L("btnDevRemoveProfile")
+        ' The profile list's buttons are icon-only too.
         Me.lblDevProfileName.Text = Plugin.L("lblDevProfileName")
         Me.lblDevUserAgent.Text = Plugin.L("lblDevUserAgent")
         Me.lblDevCapabilities.Text = Plugin.L("lblDevCapabilities")
@@ -2482,7 +2914,7 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.lblDevTranscodeSampleRate.Text = Plugin.L("lblDevTranscodeSampleRate")
         Me.chkDevForceNativeStream.Text = Plugin.L("chkDevForceNativeStream")
         Me.chkDevForceTranscoding.Text = Plugin.L("chkDevForceTranscoding")
-        Me.btnDbgTestEncoders.Text = Plugin.L("btnDbgTestEncoders")
+        Me.btnDbgEncTest.Text = Plugin.L("btnDbgEncTest")
         Me.chkDevEnableSoundEffects.Text = Plugin.L("chkDevEnableSoundEffects")
         Me.chkDevEnableReplayGain.Text = Plugin.L("chkDevEnableReplayGain")
         Me.chkDevEnableNextUri.Text = Plugin.L("chkDevEnableNextUri")
@@ -2491,11 +2923,41 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.chkDevDoNotUseRawPcm.Text = Plugin.L("chkDevDoNotUseRawPcm")
         Me.chkDevForceLittleEndianPcm.Text = Plugin.L("chkDevForceLittleEndianPcm")
         Me.lblDevContentLength.Text = Plugin.L("lblDevContentLength")
-        Me.chkDbgInfo.Text = Plugin.L("chkDbgInfo")
-        Me.chkDbgClearLogOnStartup.Text = Plugin.L("chkDbgClearLogOnStartup")
-        Me.btnDbgView.Text = Plugin.L("btnDbgView")
+        Me.chkDevForceMp3Mime.Text = Plugin.L("chkDevForceMp3Mime")
+        Me.lblDevCategory.Text = Plugin.L("lblDevCategory")
+        Me.tabDbgDev.Text = Plugin.L("tabDbgDev")
+        Me.btnDbgDevScan.Text = Plugin.L("btnDbgDevScan")
+        Me.btnDbgDevCreateProfile.Text = Plugin.L("btnDbgDevCreateProfile")
+        Me.btnDbgDevForget.Text = Plugin.L("btnDbgDevForget")
+        Me.btnDbgDevTest.Text = Plugin.L("btnDbgDevTest")
+        Me.tabDbgFmt.Text = Plugin.L("tabDbgFmt")
+        Me.lblDbgFmtIntro.Text = Plugin.L("lblDbgFmtIntro")
+        Me.lblDbgFmtDevice.Text = Plugin.L("lblDbgFmtDevice")
+        Me.btnDbgFmtTest.Text = Plugin.L("btnDbgFmtTest")
+        Me.btnDbgFmtCopy.Text = Plugin.L("btnDbgFmtCopy")
+        Me.colDbgFmtFormat.Text = Plugin.L("colDbgFmtFormat")
+        Me.colDbgFmtPlayed.Text = Plugin.L("colDbgFmtPlayed")
+        Me.colDbgFmtDelay.Text = Plugin.L("colDbgFmtDelay")
+        Me.colDbgFmtNext.Text = Plugin.L("colDbgFmtNext")
+        Me.colDbgFmtQuality.Text = Plugin.L("colDbgFmtQuality")
+        Me.btnDbgLogSave.Text = Plugin.L("btnDbgLogSave")
+        Me.colDbgDevType.Text = Plugin.L("colDbgDevType")
+        Me.colDbgDevDevice.Text = Plugin.L("colDbgDevDevice")
+        Me.colDbgDevAddress.Text = Plugin.L("colDbgDevAddress")
+        Me.colDbgDevModel.Text = Plugin.L("colDbgDevModel")
+        Me.colDbgDevProfile.Text = Plugin.L("colDbgDevProfile")
+        Me.colDbgDevStatus.Text = Plugin.L("colDbgDevStatus")
+        Me.colDbgDevStream.Text = Plugin.L("colDbgDevStream")
+        Me.colDbgDevNext.Text = Plugin.L("colDbgDevNext")
+        Me.lblDbgDevHint.Text = Plugin.L("lblDbgDevHint")
+        Me.lblDevSubCategory.Text = Plugin.L("lblDevSubCategory")
+        Me.chkDbgLogInfo.Text = Plugin.L("chkDbgLogInfo")
+        Me.chkDbgLogClearOnStartup.Text = Plugin.L("chkDbgLogClearOnStartup")
+        Me.btnDbgLogView.Text = Plugin.L("btnDbgLogView")
         Me.btnSave.Text = Plugin.L("btnSave")
         Me.btnClose.Text = Plugin.L("btnClose")
+        Me.btnBackup.Text = Plugin.L("btnBackup")
+        Me.btnRestore.Text = Plugin.L("btnRestore")
         Me.lblMaxConnectionsBadge.Text = Plugin.L("lblMaxConnectionsBadge")
         Me.lblRestartRequiredBadge.Text = Plugin.L("lblRestartRequiredBadge")
         ' --- Items populated dynamically (designer can't know these) ---
@@ -2514,6 +2976,7 @@ Partial Friend NotInheritable Class SettingsDialog
         AddHandler Me.btnLibPthTemplateDelete.Click, AddressOf btnLibPthTemplateDelete_Click
         AddHandler Me.btnLibPthTemplateUp.Click, AddressOf btnLibPthTemplateUp_Click
         AddHandler Me.btnLibPthTemplateDown.Click, AddressOf btnLibPthTemplateDown_Click
+        AddHandler Me.btnLibPthTemplateDuplicate.Click, AddressOf btnLibPthTemplateDuplicate_Click
         AddHandler Me.lstLibPthTemplate.SelectedIndexChanged, AddressOf lstLibPthTemplate_SelectedIndexChanged
         ' Owner-draw the template list so each category (Standard / Radio / Podcast) gets a band
         ' header above its first template. IntegralHeight off so variable-height rows aren't clipped.
@@ -2525,6 +2988,7 @@ Partial Friend NotInheritable Class SettingsDialog
         AddHandler Me.lstLibPthList.SelectedIndexChanged, AddressOf lstLibPthList_SelectedIndexChanged
         AddHandler Me.btnLibPthAdd.Click, AddressOf btnLibPthAdd_Click
         AddHandler Me.btnLibPthRemove.Click, AddressOf btnLibPthRemove_Click
+        AddHandler Me.btnLibPthDuplicate.Click, AddressOf btnLibPthDuplicate_Click
         AddHandler Me.btnLibPthUp.Click, AddressOf btnLibPthUp_Click
         AddHandler Me.btnLibPthDown.Click, AddressOf btnLibPthDown_Click
         For Each picker As Plugin.FieldPickerCombo In {Me.fpcLibPthField1, Me.fpcLibPthField2, Me.fpcLibPthField3, Me.fpcLibPthAlbum1, Me.fpcLibPthAlbum2}
@@ -2547,11 +3011,14 @@ Partial Friend NotInheritable Class SettingsDialog
         AddHandler Me.tbcLibraryPaths.SelectedIndexChanged, AddressOf tbcLibraryPaths_SelectedIndexChanged
         AddHandler Me.chkDevForceNativeStream.CheckedChanged, AddressOf chkDevForceNativeStream_CheckedChanged
         AddHandler Me.chkDevForceTranscoding.CheckedChanged, AddressOf chkDevForceTranscoding_CheckedChanged
-        AddHandler Me.btnDbgTestEncoders.Click, AddressOf btnDbgTestEncoders_Click
-        AddHandler Me.tbcMain.SelectedIndexChanged, AddressOf tbcMain_EncodersTabShown
-        AddHandler Me.btnEncOpenFolder.Click, AddressOf btnEncOpenFolder_Click
-        AddHandler Me.lvwEncVersions.MouseUp, AddressOf lvwEncVersions_MouseUp
-        AddHandler Me.lvwEncVersions.MouseMove, AddressOf lvwEncVersions_MouseMove
+        AddHandler Me.btnDbgEncTest.Click, AddressOf btnDbgTestEncoders_Click
+        AddHandler Me.tbcMain.SelectedIndexChanged, AddressOf EncodersTabShown
+        AddHandler Me.tbcDebug.SelectedIndexChanged, AddressOf EncodersTabShown
+        AddHandler Me.tbcMain.SelectedIndexChanged, AddressOf DevicesTabShown
+        AddHandler Me.tbcDebug.SelectedIndexChanged, AddressOf DevicesTabShown
+        AddHandler Me.btnDbgEncOpenFolder.Click, AddressOf btnEncOpenFolder_Click
+        AddHandler Me.lvwDbgEnc.MouseUp, AddressOf lvwEncVersions_MouseUp
+        AddHandler Me.lvwDbgEnc.MouseMove, AddressOf lvwEncVersions_MouseMove
         AddHandler Me.btnLibOptHierAdd.Click, AddressOf libOptHierAdd_Click
         AddHandler Me.btnLibOptHierRemove.Click, AddressOf libOptHierRemove_Click
         AddHandler Me.lstLibOptHierFields.SelectedIndexChanged, AddressOf libOptHierList_SelectionChanged
@@ -2604,10 +3071,26 @@ Partial Friend NotInheritable Class SettingsDialog
         Me.btnLibPthRemove.Text = ""
         Me.btnLibPthRemove.Image = removeIcon
         pathsActionTip.SetToolTip(Me.btnLibPthRemove, Plugin.L("btnLibPthRemove"))
+        Dim copyIcon As System.Drawing.Image = CType(icons.GetObject("icon-lucide-copy"), System.Drawing.Image)
+        Me.btnLibPthDuplicate.Text = ""
+        Me.btnLibPthDuplicate.Image = copyIcon
+        pathsActionTip.SetToolTip(Me.btnLibPthDuplicate, Plugin.L("btnLibPthDuplicate"))
+        Me.btnDevAddProfile.Text = ""
+        Me.btnDevAddProfile.Image = addIcon
+        pathsActionTip.SetToolTip(Me.btnDevAddProfile, Plugin.L("btnDevAddProfile"))
+        Me.btnDevRemoveProfile.Text = ""
+        Me.btnDevRemoveProfile.Image = removeIcon
+        pathsActionTip.SetToolTip(Me.btnDevRemoveProfile, Plugin.L("btnDevRemoveProfile"))
+        Me.btnDevDuplicateProfile.Text = ""
+        Me.btnDevDuplicateProfile.Image = copyIcon
+        pathsActionTip.SetToolTip(Me.btnDevDuplicateProfile, Plugin.L("btnDevDuplicateProfile"))
         Me.btnLibPthTemplateNew.Text = ""
         Me.btnLibPthTemplateNew.Image = addIcon
         Me.btnLibPthTemplateDelete.Text = ""
         Me.btnLibPthTemplateDelete.Image = removeIcon
+        Me.btnLibPthTemplateDuplicate.Text = ""
+        Me.btnLibPthTemplateDuplicate.Image = copyIcon
+        pathsActionTip.SetToolTip(Me.btnLibPthTemplateDuplicate, Plugin.L("btnLibPthTemplateDuplicate"))
         ' Footer buttons: both icon-only 28x28 (the UI standard). Help's label moves to its
         ' tooltip; GitHub is a brand button ("GitHub" left unwired, like other brand strings).
         Me.btnHelp.Text = ""
@@ -2640,8 +3123,290 @@ Partial Friend NotInheritable Class SettingsDialog
     ' triggering "user changed something" handlers during a Load).
     Private viewsSuppressEvents As Boolean = False
 
-    Private Sub tbcProfiles_SelectedIndexChanged(sender As Object, e As EventArgs)
+    ' Players answer and clients call in their own time, so the tab re-reads both while it is shown.
+    Private Sub DevicesTabShown(sender As Object, e As EventArgs)
+        Dim scanning As Boolean = (Me.tbcMain.SelectedTab Is Me.tabDebug AndAlso Me.tbcDebug.SelectedTab Is Me.tabDbgDev)
+        Dim editing As Boolean = (Me.tbcMain.SelectedTab Is Me.tabProfiles)
+        scanRefresh.Enabled = (scanning OrElse editing)
+        If editing Then RefreshProfileUse()
+        If Not scanning Then Return
+        UpdateCurrentStreamingProfile()
+        Me.btnDbgDevScan.Enabled = (Plugin.Settings.EnablePlayToDevice AndAlso Plugin.controller IsNot Nothing)
+        scanShown = Nothing
+        RefreshScanList()
+    End Sub
 
+    Private Sub RefreshScanList()
+        Dim renderers As List(Of Plugin.MediaRendererDevice) = Nothing
+        Dim playingTo As Plugin.MediaRendererDevice = Nothing
+        If Not Plugin.ControlPointManager.TryGetRenderers(renderers, playingTo) Then Return
+        Dim rows As List(Of ListViewItem) = renderers.Select(
+            Function(device) NewScanRow(device, If(device.FriendlyName, ""), "DevScanPlayer", device.DeviceModel, device.HostAddress, device.ProfileUserAgent,
+                                        Plugin.L(If(device Is playingTo, "DevScanPlayingTo", "DevScanAvailable")), PlaybackColumns(device, playingTo))).ToList()
+        Dim clients As List(Of Plugin.SeenClient) = Plugin.ClientHistory.List()
+        rows.AddRange(clients.Select(
+            Function(client) NewScanRow(client, client.UserAgent, "DevScanClient", "", client.Address, client.UserAgent,
+                                        String.Format(Plugin.L("DevScanSeen"), client.LastSeen.ToString("g")), New String() {"", ""})))
+        Me.btnDbgDevForget.Enabled = (clients.Count > 0)
+        ' Rebuilt only on a change, so the list does not flicker or lose its scroll position.
+        Dim shown As String = String.Join(vbLf, rows.Select(Function(row) String.Join(vbTab, row.SubItems.Cast(Of ListViewItem.ListViewSubItem)().Select(Function(cell) cell.Text))))
+        If shown = scanShown Then Return
+        scanShown = shown
+        Dim selected As Object = SelectedScanDevice()
+        Me.lvwDbgDev.BeginUpdate()
+        Me.lvwDbgDev.Items.Clear()
+        For Each row As ListViewItem In rows
+            Me.lvwDbgDev.Items.Add(row)
+            If row.Tag Is selected Then row.Selected = True
+        Next row
+        Me.lvwDbgDev.EndUpdate()
+        lvwDevScan_SelectedIndexChanged(Me.lvwDbgDev, EventArgs.Empty)
+    End Sub
+
+    ' In the order of the columns; playback is the stream and the next track.
+    Private Function NewScanRow(device As Object, name As String, typeKey As String, model As String, address As String, userAgent As String, status As String, playback As String()) As ListViewItem
+        Return New ListViewItem(New String() {name, Plugin.L(typeKey), model, address, Plugin.Settings.MatchProfile(userAgent).ProfileName, status, playback(0), playback(1)}) With {.Tag = device}
+    End Function
+
+    ' Only the player MusicBee plays to has a stream and a next track.
+    Private Shared Function PlaybackColumns(device As Plugin.MediaRendererDevice, playingTo As Plugin.MediaRendererDevice) As String()
+        If device IsNot playingTo Then Return New String() {"", ""}
+        Dim status As Plugin.PlaybackStatus = device.ReadStatus()
+        Return New String() {status.Stream, status.NextTrack}
+    End Function
+
+    ' A MediaRendererDevice (a player) or a SeenClient, or nothing.
+    Private Function SelectedScanDevice() As Object
+        If Me.lvwDbgDev.SelectedItems.Count = 0 Then Return Nothing
+        Return Me.lvwDbgDev.SelectedItems(0).Tag
+    End Function
+
+    ' The text a new profile for the selected row would apply to; empty when the device gave none.
+    Private Function SelectedMatchText() As String
+        Dim selected As Object = SelectedScanDevice()
+        If TypeOf selected Is Plugin.MediaRendererDevice Then Return DirectCast(selected, Plugin.MediaRendererDevice).ProfileMatchText
+        ' "|" separates the texts of a profile, so only what comes before one can be used.
+        If TypeOf selected Is Plugin.SeenClient Then Return DirectCast(selected, Plugin.SeenClient).UserAgent.Split("|"c)(0).Trim()
+        Return ""
+    End Function
+
+    Private Sub lvwDevScan_SelectedIndexChanged(sender As Object, e As EventArgs)
+        Me.btnDbgDevCreateProfile.Enabled = (Me.tbcMain.TabPages.Contains(Me.tabProfiles) AndAlso SelectedMatchText().Length > 0)
+        EnableDeviceTest()
+    End Sub
+
+    ' Only a player can be sent something; a client just asks.
+    Private Sub EnableDeviceTest()
+        Me.btnDbgDevTest.Enabled = (Not deviceTestRunning AndAlso Not formatTestRunning AndAlso TypeOf SelectedScanDevice() Is Plugin.MediaRendererDevice)
+        EnableFormatTest()
+    End Sub
+
+    ' The Formats sub-tab: every output format sent to the player selected in Devices, one after the
+    ' other, each with a second tone queued behind it. A row says whether the player played it, how long
+    ' it took to start, whether it asked for the next track, and what the format keeps of the audio.
+    Private formatTestRunning As Boolean
+    Private ReadOnly formatResults As New List(Of Plugin.FormatResult)
+
+    Private Sub EnableFormatTest()
+        Me.btnDbgFmtTest.Enabled = (Not formatTestRunning AndAlso Not deviceTestRunning AndAlso SelectedFormatDevice() IsNot Nothing)
+        Me.btnDbgFmtCopy.Enabled = (formatResults.Count > 0)
+        Me.cboDbgFmtDevice.Enabled = Not formatTestRunning
+    End Sub
+
+    ' What the player list holds: a player, shown by its name.
+    Private NotInheritable Class FormatTarget
+        Public Device As Plugin.MediaRendererDevice
+        Public Overrides Function ToString() As String
+            Return If(Device.FriendlyName, "")
+        End Function
+    End Class
+
+    Private Function SelectedFormatDevice() As Plugin.MediaRendererDevice
+        Dim target As FormatTarget = TryCast(Me.cboDbgFmtDevice.SelectedItem, FormatTarget)
+        Return If(target Is Nothing, Nothing, target.Device)
+    End Function
+
+    ' The players found so far; the one chosen stays chosen, and the first time the one selected in Devices is.
+    Private Sub FillFormatDevices()
+        If formatTestRunning Then Return
+        Dim renderers As List(Of Plugin.MediaRendererDevice) = Nothing
+        Dim playingTo As Plugin.MediaRendererDevice = Nothing
+        If Not Plugin.ControlPointManager.TryGetRenderers(renderers, playingTo) Then Return
+        Dim chosen As Plugin.MediaRendererDevice = If(SelectedFormatDevice(), TryCast(SelectedScanDevice(), Plugin.MediaRendererDevice))
+        Me.cboDbgFmtDevice.BeginUpdate()
+        Me.cboDbgFmtDevice.Items.Clear()
+        For Each device As Plugin.MediaRendererDevice In renderers
+            Dim index As Integer = Me.cboDbgFmtDevice.Items.Add(New FormatTarget With {.Device = device})
+            If device Is chosen Then Me.cboDbgFmtDevice.SelectedIndex = index
+        Next device
+        If Me.cboDbgFmtDevice.SelectedIndex < 0 AndAlso Me.cboDbgFmtDevice.Items.Count = 1 Then Me.cboDbgFmtDevice.SelectedIndex = 0
+        Me.cboDbgFmtDevice.EndUpdate()
+        EnableFormatTest()
+    End Sub
+
+    Private Sub FormatsTabShown(sender As Object, e As EventArgs)
+        If Me.tbcMain.SelectedTab Is Me.tabDebug AndAlso Me.tbcDebug.SelectedTab Is Me.tabDbgFmt Then FillFormatDevices() Else EnableFormatTest()
+    End Sub
+
+    Private Sub btnFmtTest_Click(sender As Object, e As EventArgs)
+        Dim device As Plugin.MediaRendererDevice = SelectedFormatDevice()
+        If device Is Nothing OrElse formatTestRunning Then Return
+        Dim name As String = If(device.FriendlyName, "")
+        Dim cases As List(Of Plugin.FormatCase) = Plugin.FormatTest.Cases()
+        formatTestRunning = True
+        formatResults.Clear()
+        Me.lvwDbgFmt.Items.Clear()
+        EnableDeviceTest()
+        Dim ask As New Func(Of Boolean)(Function() MessageBox.Show(Me, String.Format(Plugin.L("DevTestInterrupt"), name), Plugin.L("MessageBoxTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes)
+        Dim mayInterrupt As New Func(Of Boolean)(Function() CBool(Me.Invoke(ask)))
+        Dim cancelled As New Func(Of Boolean)(Function() Me.IsDisposed)
+        Dim report As New Action(Of Plugin.FormatResult)(
+            Sub(result)
+                Try
+                    Me.BeginInvoke(New Action(Sub() ShowFormatResult(result)))
+                Catch ex As InvalidOperationException
+                    ' The dialog was closed while the test ran.
+                End Try
+            End Sub)
+        Threading.ThreadPool.QueueUserWorkItem(
+            Sub(state)
+                Dim outcome As Plugin.DeviceTestResult = device.TestFormats(cases, mayInterrupt, cancelled, report)
+                Try
+                    Me.BeginInvoke(New Action(Sub() FormatTestEnded(name, outcome)))
+                Catch ex As InvalidOperationException
+                End Try
+            End Sub)
+    End Sub
+
+    Private Sub ShowFormatResult(result As Plugin.FormatResult)
+        formatResults.Add(result)
+        Dim played As Boolean = (result.Outcome = Plugin.FormatOutcome.Played)
+        Dim item As New System.Windows.Forms.ListViewItem(New String() {
+            result.Format.Name, FormatPlayedText(result),
+            If(played, String.Format("{0:0.0} s", result.DelayMs / 1000.0), "—"),
+            If(Not played, "—", If(result.NextFetched, "✓", If(result.NextQueued, "✗", "—"))),
+            If(result.Format.Lossless, String.Format(Plugin.L("FmtQualityLossless"), result.Format.BitDepth), Plugin.L("FmtQualityLossy"))}) With {.Tag = result}
+        Me.lvwDbgFmt.Items.Add(item)
+        EnableFormatTest()
+    End Sub
+
+    Private Shared Function FormatPlayedText(result As Plugin.FormatResult) As String
+        Select Case result.Outcome
+            Case Plugin.FormatOutcome.Played : Return "✓ " & String.Format(Plugin.L("FmtPlayed"), (result.PlayedMs / 1000.0).ToString("0.0"))
+            Case Plugin.FormatOutcome.NoEncoder : Return "✗ " & Plugin.L("FmtNoEncoder")
+            Case Plugin.FormatOutcome.EncodeFailed : Return "✗ " & String.Format(Plugin.L("FmtEncodeFailed"), result.Detail)
+            Case Plugin.FormatOutcome.Refused : Return "✗ " & String.Format(Plugin.L("FmtRefused"), result.Detail)
+            Case Plugin.FormatOutcome.NotFetched : Return "✗ " & Plugin.L("FmtNotFetched")
+            Case Plugin.FormatOutcome.NotStarted : Return "✗ " & Plugin.L("FmtNotStarted")
+            Case Else : Return "✗ " & String.Format(Plugin.L("FmtUnreachable"), result.Detail)
+        End Select
+    End Function
+
+    Private Sub FormatTestEnded(name As String, outcome As Plugin.DeviceTestResult)
+        formatTestRunning = False
+        Select Case outcome.Outcome
+            Case Plugin.DeviceTestOutcome.InUseByMusicBee
+                MessageBox.Show(Me, String.Format(Plugin.L("DevTestInUse"), name), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Case Plugin.DeviceTestOutcome.Unreachable
+                MessageBox.Show(Me, String.Format(Plugin.L("DevTestUnreachable"), name, outcome.Detail), Plugin.L("MessageBoxTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Case Plugin.DeviceTestOutcome.Cancelled
+            Case Else
+                MarkBestFormat()
+        End Select
+        EnableDeviceTest()
+    End Sub
+
+    ' Marks the best format: the lossless one that plays and moves on with the most bits, then the highest rate.
+    Private Sub MarkBestFormat()
+        Dim moving As List(Of Plugin.FormatResult) = formatResults.Where(Function(r) r.MovesOn).ToList()
+        If moving.Count = 0 Then Return
+        Dim best As Plugin.FormatResult = moving.Where(Function(r) r.Format.Lossless).OrderByDescending(Function(r) r.Format.BitDepth).ThenByDescending(Function(r) r.Format.SampleRate).FirstOrDefault()
+        If best Is Nothing Then best = moving(0)
+        For Each item As System.Windows.Forms.ListViewItem In Me.lvwDbgFmt.Items
+            If item.Tag Is best Then item.SubItems(4).Text &= Plugin.L("FmtBest")
+        Next item
+    End Sub
+
+    Private Sub btnFmtCopy_Click(sender As Object, e As EventArgs)
+        Dim text As New System.Text.StringBuilder()
+        text.AppendLine(String.Join(vbTab, Me.lvwDbgFmt.Columns.Cast(Of System.Windows.Forms.ColumnHeader)().Select(Function(c) c.Text)))
+        For Each item As System.Windows.Forms.ListViewItem In Me.lvwDbgFmt.Items
+            text.AppendLine(String.Join(vbTab, item.SubItems.Cast(Of System.Windows.Forms.ListViewItem.ListViewSubItem)().Select(Function(s) s.Text)))
+        Next item
+        Try
+            Clipboard.SetText(text.ToString())
+        Catch ex As Exception
+            Plugin.LogError(ex, "FormatTest.Copy")
+        End Try
+    End Sub
+
+    Private Sub btnDevTest_Click(sender As Object, e As EventArgs)
+        Dim device As Plugin.MediaRendererDevice = TryCast(SelectedScanDevice(), Plugin.MediaRendererDevice)
+        If device Is Nothing OrElse deviceTestRunning Then Return
+        Dim name As String = If(device.FriendlyName, "")
+        deviceTestRunning = True
+        EnableDeviceTest()
+        Me.lblDbgDevTestResult.Text = String.Format(Plugin.L("DevTestRunning"), name)
+        Dim ask As New Func(Of Boolean)(Function() MessageBox.Show(Me, String.Format(Plugin.L("DevTestInterrupt"), name), Plugin.L("MessageBoxTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) = DialogResult.Yes)
+        Dim mayInterrupt As New Func(Of Boolean)(Function() CBool(Me.Invoke(ask)))
+        Threading.ThreadPool.QueueUserWorkItem(
+            Sub(state)
+                Dim result As Plugin.DeviceTestResult = device.Test(mayInterrupt)
+                Try
+                    Me.BeginInvoke(New Action(Sub() ShowDeviceTest(name, result)))
+                Catch ex As InvalidOperationException
+                    ' The dialog was closed while the test ran.
+                End Try
+            End Sub)
+    End Sub
+
+    Private Sub ShowDeviceTest(name As String, result As Plugin.DeviceTestResult)
+        deviceTestRunning = False
+        EnableDeviceTest()
+        Dim key As String = Nothing
+        Select Case result.Outcome
+            Case Plugin.DeviceTestOutcome.InUseByMusicBee : key = "DevTestInUse"
+            Case Plugin.DeviceTestOutcome.Unreachable : key = "DevTestUnreachable"
+            Case Plugin.DeviceTestOutcome.ToneRefused : key = "DevTestToneRefused"
+            Case Plugin.DeviceTestOutcome.PlayRefused : key = "DevTestPlayRefused"
+            Case Plugin.DeviceTestOutcome.NotFetched : key = "DevTestNotFetched"
+            Case Plugin.DeviceTestOutcome.NotStarted : key = "DevTestNotStarted"
+            Case Plugin.DeviceTestOutcome.Playing : key = "DevTestPlaying"
+        End Select
+        Me.lblDbgDevTestResult.Text = If(key Is Nothing, "", String.Format(Plugin.L(key), name, result.Detail))
+    End Sub
+
+    Private Sub btnDevScan_Click(sender As Object, e As EventArgs)
+        Dim controller As Plugin.ControlPointManager = Plugin.controller
+        Threading.ThreadPool.QueueUserWorkItem(Sub(state) controller.Rescan())
+    End Sub
+
+    Private Sub btnDevForget_Click(sender As Object, e As EventArgs)
+        Plugin.ClientHistory.Clear()
+        RefreshScanList()
+    End Sub
+
+    ' Put just after the generic profile: of two equally long matches the first wins, and this one is
+    ' for exactly this device.
+    Private Sub btnDevCreateProfile_Click(sender As Object, e As EventArgs)
+        Dim matchText As String = SelectedMatchText()
+        If matchText.Length = 0 Then Return
+        Dim selected As Object = SelectedScanDevice()
+        Dim name As String
+        If TypeOf selected Is Plugin.MediaRendererDevice Then
+            name = DirectCast(selected, Plugin.MediaRendererDevice).FriendlyName
+        Else
+            name = DirectCast(selected, Plugin.SeenClient).ShortName()
+        End If
+        Dim profile As New Plugin.StreamingProfile(name) With {
+            .Category = Plugin.DeviceCategory.Other,
+            .UserAgents = New String() {matchText}
+        }
+        Plugin.Settings.StreamingProfiles.Insert(1, profile)
+        SelectProfile(profile)
+        FillProfileTree()
+        Me.tbcMain.SelectedTab = Me.tabProfiles
+        Me.tbcProfiles.SelectedTab = Me.tabDevice
     End Sub
 
     Private Sub cboDevTranscodeSampleRate_SelectedIndexChanged(sender As Object, e As EventArgs)

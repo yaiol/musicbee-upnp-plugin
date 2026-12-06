@@ -148,6 +148,7 @@ Partial Public Class Plugin
         Private Sub ProcessRequest(parameters As Object)
             Dim request As HttpRequest = DirectCast(parameters, HttpRequest)
             Try
+                LogFile.RequestDevice = request.RemoteAddress
                 request.ParseHeaders()
                 Dim handler As HttpRouteDelegate = GetRoute(request.Method, request.Url)
                 If handler Is Nothing Then
@@ -169,7 +170,7 @@ Partial Public Class Plugin
                 End If
                 handler(request)
             Catch ex As HttpException
-                LogError(ex, "ProcessRequest:HttpException:" & ex.Code.ToString())
+                LogError(ex, "ProcessRequest:HttpException", "code=" & ex.Code.ToString())
                 Try
                     Dim response As HttpResponse = request.Response
                     response.StateCode = ex.Code
@@ -177,7 +178,7 @@ Partial Public Class Plugin
                 Catch
                 End Try
             Catch ex As SoapException
-                LogError(ex, "ProcessRequest:SoapException:" & ex.Code.ToString(), ex.StackTrace)
+                LogError(ex, "ProcessRequest:SoapException", "code=" & ex.Code.ToString() & " " & ex.StackTrace)
                 Try
                     request.Response.SendSoapErrorHeadersBody(ex.Code, ex.Message)
                 Catch
@@ -191,6 +192,8 @@ Partial Public Class Plugin
                 Catch
                 End Try
             Finally
+                ' The thread goes back to the pool and may answer nobody next.
+                LogFile.RequestDevice = Nothing
                 Try
                     request.Close()
                 Catch

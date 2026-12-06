@@ -10,11 +10,9 @@ Public Class Plugin
     Friend Shared mbApiInterface As New MusicBeeApiInterface
     Private Shared ReadOnly about As New PluginInfo
     Private Const musicBeePluginVersion As String = "1.0"
-    Private Shared startTimeTicks As Long
     Friend Shared server As MediaServerDevice
     Friend Shared controller As ControlPointManager
     Private Shared ReadOnly networkLock As New Object
-    Private Shared ReadOnly logLock As New Object
     Private Shared ReadOnly errorCount As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
     ' F45 - concurrent stream cap. Original was a hardcoded 4 which throttled devices that fire
     ' parallel requests (some Marantz/Linn during artwork scans, BubbleUPnP's metadata probes
@@ -76,7 +74,6 @@ Public Class Plugin
     Private Shared playCountTriggerSeconds As Integer
     Private Shared skipCountTriggerPercent As Double
     Private Shared skipCountTriggerSeconds As Integer
-    Private Shared logCounter As Integer = 0
     Friend Shared hostAddresses() As IPAddress
     Private Shared subnetMasks()() As Byte
     Friend Shared ipOverrideAddressMatched As Boolean
@@ -150,6 +147,7 @@ Public Class Plugin
     End Sub
 
     Private Sub ExecuteClose()
+        ClientHistory.Flush()
         If controller IsNot Nothing Then
             Try
                 controller.Dispose()
@@ -176,21 +174,18 @@ Public Class Plugin
         Try
             ReceiveNotificationInternal(sourceFileUrl, type)
         Catch ex As Exception
-            LogError(ex, "ReceiveNotification:" & type.ToString())
+            LogError(ex, "ReceiveNotification", type.ToString())
         End Try
     End Sub
 
     Private Sub ReceiveNotificationInternal(ByVal sourceFileUrl As String, ByVal type As NotificationType)
         Select Case type
             Case NotificationType.PluginStartup
-                ' Optional log-truncate at every plugin load - keeps UpnpErrorLog.dat
+                ' Optional log-truncate at every plugin load - keeps the log
                 ' focused on the current session. Gated by Settings.ClearLogOnStartup.
                 If Settings.ClearLogOnStartup Then
                     Try
-                        Dim logUrl As String = mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat"
-                        If IO.File.Exists(logUrl) Then
-                            IO.File.WriteAllText(logUrl, "")
-                        End If
+                        LogFile.Clear()
                     Catch
                         ' Best-effort. If the file is locked or unwritable, ignore - don't let
                         ' a log-housekeeping failure block plugin startup.
@@ -229,8 +224,7 @@ Public Class Plugin
                 ' MusicBee ended during a cast - give back what was held for it.
                 EndRendererCast()
                 Try
-                    startTimeTicks = DateTime.UtcNow.Ticks
-                    LogInformation("Initialise", DateTime.Now.ToString())
+                    LogInformation("Initialise", "plugin startup")
                     GetNetworkAddresses()
                     server = New MediaServerDevice(Settings.Udn)
                     server.Start()
@@ -486,95 +480,37 @@ Public Class Plugin
         End If
     End Sub
 
-    Friend Shared Function LogError(ex As Exception, functionName As String, Optional extra As String = Nothing) As Exception
-#If DEBUG Then
-        Try
-            Dim counter As Integer = Interlocked.Increment(logCounter)
-            Dim gap As Long = (DateTime.UtcNow.Ticks - startTimeTicks) \ TimeSpan.TicksPerMillisecond
-            SyncLock logLock
-                Dim errorMessage As String = gap & "; " & counter & " " & functionName & " - " & ex.Message
-                Debug.WriteLine(errorMessage)
-                If Not String.IsNullOrEmpty(extra) Then
-                    Debug.WriteLine(extra)
-                End If
-                If Settings.LogDebugInfo Then
-                    Dim count As Integer
-                    If Not errorCount.TryGetValue(functionName, count) Then
-                        errorCount.Add(functionName, 1)
-                    ElseIf count = 100 Then
-                        Return ex
-                    Else
-                        errorCount(functionName) = count + 1
-                    End If
-                    Using writer As New IO.StreamWriter(mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat", True)
-                        writer.WriteLine(errorMessage)
-                        If Not String.IsNullOrEmpty(extra) Then
-                            writer.WriteLine(extra)
-                        End If
-                    End Using
-                End If
-            End SyncLock
-        Catch
-        End Try
-        Return ex
-#Else
-        If Settings.LogDebugInfo Then
-            Try
-                Dim counter As Integer = Interlocked.Increment(logCounter)
-                Dim gap As Long = (DateTime.UtcNow.Ticks - startTimeTicks) \ TimeSpan.TicksPerMillisecond
-                SyncLock logLock
-                    Dim count As Integer
-                    If Not errorCount.TryGetValue(functionName, count) Then
-                        errorCount.Add(functionName, 1)
-                    ElseIf count = 100 Then
-                        Return ex
-                    Else
-                        errorCount(functionName) = count + 1
-                    End If
-                    Using writer As New IO.StreamWriter(mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat", True)
-                        writer.WriteLine(gap & "; " & counter & " " & functionName & " - " & ex.Message)
-                        If Not String.IsNullOrEmpty(extra) Then
-                            writer.WriteLine(extra)
-                        End If
-                    End Using
-                End SyncLock
-            Catch
-            End Try
-        End If
-        Return ex
-#End If
+    ' 44100 is "44.1 kHz".
+    Friend Shared Function SampleRateText(hertz As Integer) As String
+        Return (hertz / 1000.0).ToString("0.###", Globalization.CultureInfo.CurrentCulture) & " kHz"
     End Function
 
-    Private Shared Sub LogInformation(functionName As String, information As String)
-#If DEBUG Then
+    Friend Shared Function LogError(ex As Exception, functionName As String, Optional extra As String = Nothing) As Exception
+#If Not DEBUG Then
+        If Not Settings.LogDebugInfo Then Return ex
+#End If
         Try
-            Dim counter As Integer = Interlocked.Increment(logCounter)
-            Dim gap As Long = (DateTime.UtcNow.Ticks - startTimeTicks) \ TimeSpan.TicksPerMillisecond
-            SyncLock logLock
-                Dim message As String = gap & "; " & counter & " " & functionName & " - " & information
-                Debug.WriteLine(message)
-                If Settings.LogDebugInfo Then
-                    Using writer As New IO.StreamWriter(mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat", True)
-                        writer.WriteLine(message)
-                    End Using
-                End If
+            ' An error that repeats must not fill the log: each kind is written up to 100 times.
+            SyncLock errorCount
+                Dim count As Integer = 0
+                errorCount.TryGetValue(functionName, count)
+                If count >= 100 Then Return ex
+                errorCount(functionName) = count + 1
             End SyncLock
+            LogFile.Write(LogFile.ErrorLevel, functionName, If(String.IsNullOrEmpty(extra), ex.Message, ex.Message & " | " & extra))
         Catch
         End Try
-#Else
-        If Settings.LogDebugInfo Then
-            Try
-                Dim counter As Integer = Interlocked.Increment(logCounter)
-                Dim gap As Long = (DateTime.UtcNow.Ticks - startTimeTicks) \ TimeSpan.TicksPerMillisecond
-                SyncLock logLock
-                    Using writer As New IO.StreamWriter(mbApiInterface.Setting_GetPersistentStoragePath() & "UpnpErrorLog.dat", True)
-                        writer.WriteLine(gap & "; " & counter & " " & functionName & " - " & information)
-                    End Using
-                End SyncLock
-            Catch
-            End Try
-        End If
+        Return ex
+    End Function
+
+    Private Shared Sub LogInformation(functionName As String, information As String, Optional device As String = Nothing, Optional once As Boolean = False)
+#If Not DEBUG Then
+        If Not Settings.LogDebugInfo Then Return
 #End If
+        Try
+            LogFile.Write("INFO", functionName, information, device, once)
+        Catch
+        End Try
     End Sub
 
     Friend Enum GainType
@@ -821,9 +757,10 @@ Public Class Plugin
         ' multiplies bandwidth ~20× and breaks playback on some renderers like BubbleUPnP).
         Public ForceNativeStreamForRadio As Boolean = True
         Public LogDebugInfo As Boolean = False
-        ' If True, truncates UpnpErrorLog.dat to zero bytes at every plugin startup.
+        ' If True, truncates the log at every plugin startup.
         ' Useful during development to keep the log focused on the current session.
         Public ClearLogOnStartup As Boolean = False
+        Public FollowMusicBeeSkin As Boolean = False
         ' WYSIWYG prefixes prepended to a filter/playlist name when it is pinned to the UPnP
         ' browse root (per-endpoint EndpointBinding.AtTopLevel) - purely literal, no auto-space.
         Public FilterPrefix As String = "Filter: "
@@ -840,10 +777,43 @@ Public Class Plugin
         Public StreamingProfiles() As StreamingProfile = New StreamingProfile() {}
     End Class
 
+    ' The kind of device a profile is for: how the settings dialog groups the profiles. A category is
+    ' any text the user likes; the built-in ones are stored by these names and shown translated.
+    Friend NotInheritable Class DeviceCategory
+        Public Const AudioSystem As String = "AudioSystem"
+        Public Const Console As String = "Console"
+        Public Const Software As String = "Software"
+        Public Const Other As String = "Other"
+        Private Shared ReadOnly builtIn As String() = {AudioSystem, Console, Software, Other}
+
+        Public Shared Function DisplayName(category As String) As String
+            Return If(builtIn.Contains(category), L("DeviceCategory" & category), category)
+        End Function
+
+        ' What to store for a name as the user sees or types it.
+        Public Shared Function FromDisplayName(name As String) As String
+            Dim match As String = builtIn.FirstOrDefault(Function(category) String.Equals(DisplayName(category), name, StringComparison.CurrentCultureIgnoreCase))
+            Return If(match, name)
+        End Function
+
+        ' The built-in ones and every one a profile uses, "Other" last.
+        Public Shared Function DisplayNames(profiles As IEnumerable(Of StreamingProfile)) As List(Of String)
+            Dim other As String = DisplayName(DeviceCategory.Other)
+            Return builtIn.Concat(profiles.Select(Function(p) p.EffectiveCategory())).Select(Function(category) DisplayName(category)).
+                Distinct(StringComparer.CurrentCultureIgnoreCase).
+                OrderBy(Function(name) String.Equals(name, other, StringComparison.CurrentCultureIgnoreCase)).
+                ThenBy(Function(name) name, StringComparer.CurrentCultureIgnoreCase).ToList()
+        End Function
+    End Class  ' DeviceCategory
+
     ' Public because XmlSerializer needs to reach the type for serialization. The class stays
     ' nested in Plugin so callers still write `Plugin.StreamingProfile`.
     Public Class StreamingProfile
         Public ProfileName As String
+        ' Grouping only, never used to match a device. Left unset, both come from the built-in
+        ' profile of the same name (see EffectiveCategory / EffectiveSubCategory).
+        Public Category As String
+        Public SubCategory As String
         Public UserAgents() As String = New String() {}
         Public PictureSize As UShort = 160
         Public MinimumSampleRate As Integer = 44100
@@ -859,6 +829,8 @@ Public Class Plugin
         Public ForceLittleEndianPcm As Boolean = False
         Public DoNotUseRawPcm As Boolean = False
         Public ContentLength As ContentLengthMode = ContentLengthMode.[Default]
+        ' Offer MP3 as "audio/mp3" with a .mp3 address, for a device that rejects the standard "audio/mpeg".
+        Public ForceMp3Mime As Boolean = False
         ' F3 - bypass transcoding for this device; send the original file bytes. Default ON, matching 2025 fork.
         Public ForceNativeStream As Boolean = True
         ' Per-profile audio-processing flags (formerly global Settings.ServerEnableSoundEffects / ServerReplayGainMode).
@@ -886,6 +858,29 @@ Public Class Plugin
         End Sub
         Public Overrides Function ToString() As String
             Return ProfileName
+        End Function
+        ' The same settings under another name.
+        Public Function Duplicate(name As String) As StreamingProfile
+            Dim copy As StreamingProfile = DirectCast(MemberwiseClone(), StreamingProfile)
+            ' Looked up before the name changes: unset, they come from the built-in profile of that name.
+            copy.Category = EffectiveCategory()
+            copy.SubCategory = EffectiveSubCategory()
+            copy.UserAgents = DirectCast(UserAgents.Clone(), String())
+            copy.ProfileName = name
+            Return copy
+        End Function
+        Public Function EffectiveCategory() As String
+            If Not String.IsNullOrEmpty(Category) Then Return Category
+            Dim template As StreamingProfile = FindTemplate()
+            Return If(template Is Nothing OrElse String.IsNullOrEmpty(template.Category), DeviceCategory.Other, template.Category)
+        End Function
+        Public Function EffectiveSubCategory() As String
+            If SubCategory IsNot Nothing Then Return SubCategory
+            Dim template As StreamingProfile = FindTemplate()
+            Return If(template Is Nothing OrElse template.SubCategory Is Nothing, "", template.SubCategory)
+        End Function
+        Private Function FindTemplate() As StreamingProfile
+            Return Settings.ProfileTemplates.Find(Function(template) String.Equals(template.ProfileName, ProfileName, StringComparison.OrdinalIgnoreCase))
         End Function
     End Class  ' StreamingProfile
 
@@ -927,6 +922,8 @@ Public Class Plugin
         Public Shared BandwidthConstrained As Boolean = False
         Public Shared LogDebugInfo As Boolean = False
         Public Shared ClearLogOnStartup As Boolean = False
+        ' The settings window takes the colours of MusicBee's skin.
+        Public Shared FollowMusicBeeSkin As Boolean = False
         ' F4 - was a single global toggle before v9; moved to per-profile (StreamingProfile.ForceTranscoding)
         ' for symmetry with ForceNativeStream. Schema migration in Shared Sub New() copies the legacy
         ' global value into all profiles when loading a v < 9 file.
@@ -987,6 +984,7 @@ Public Class Plugin
             ForceNativeStreamForRadio = data.ForceNativeStreamForRadio
             LogDebugInfo = data.LogDebugInfo
             ClearLogOnStartup = data.ClearLogOnStartup
+            FollowMusicBeeSkin = data.FollowMusicBeeSkin
             FilterPrefix = If(data.FilterPrefix, "")
             PlaylistPrefix = If(data.PlaylistPrefix, "")
             RandomSourceFilter = If(data.RandomSourceFilter, "")
@@ -1004,6 +1002,7 @@ Public Class Plugin
             profile = New StreamingProfile("New Profile")
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("BubbleUPnP") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"BubbleUPnP"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 48000,
@@ -1011,6 +1010,7 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("foobar2000") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"foobar2000"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 2822400,
@@ -1019,6 +1019,7 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("JRiver Media Center") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"JRiver", "J. River"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 192000,
@@ -1027,6 +1028,8 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("Linn DS") With {
+                .Category = DeviceCategory.AudioSystem,
+                .SubCategory = "Linn",
                 .UserAgents = New String() {"Linn", "ChorusDS", "BubbleDS"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 192000,
@@ -1034,6 +1037,8 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("Playstation 3") With {
+                .Category = DeviceCategory.Console,
+                .SubCategory = "Sony",
                 .UserAgents = New String() {"PLAYSTATION 3"},
                 .MinimumSampleRate = 44100,
                 .MaximumSampleRate = 176400,
@@ -1041,6 +1046,7 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("PlugPlayer") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"PlugPlayer (iOS)"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 48000,
@@ -1048,6 +1054,7 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("UPnPlay") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"UPnPlay"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 48000,
@@ -1055,6 +1062,7 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("Windows Media Player") With {
+                .Category = DeviceCategory.Software,
                 .UserAgents = New String() {"Windows-Media-Player", "WMFSDK", "Windows Media Player"},
                 .MinimumSampleRate = 11025,
                 .MaximumSampleRate = 192000,
@@ -1064,6 +1072,8 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("Xbox 360") With {
+                .Category = DeviceCategory.Console,
+                .SubCategory = "Microsoft",
                 .UserAgents = New String() {"Xenon", "Xbox"},
                 .MinimumSampleRate = 44100,
                 .MaximumSampleRate = 48000,
@@ -1073,6 +1083,8 @@ Public Class Plugin
             ProfileTemplates.Add(profile)
             ' F1 - Profiles added by the 2025 fork.
             profile = New StreamingProfile("Playstation 4") With {
+                .Category = DeviceCategory.Console,
+                .SubCategory = "Sony",
                 .UserAgents = New String() {"PLAYSTATION 4"},
                 .MinimumSampleRate = 44100,
                 .MaximumSampleRate = 192000,
@@ -1080,6 +1092,8 @@ Public Class Plugin
             }
             ProfileTemplates.Add(profile)
             profile = New StreamingProfile("Xbox 360/One") With {
+                .Category = DeviceCategory.Console,
+                .SubCategory = "Microsoft",
                 .UserAgents = New String() {"Xenon", "Xbox", "XBOXONE"},
                 .MinimumSampleRate = 44100,
                 .MaximumSampleRate = 48000,
@@ -1096,6 +1110,7 @@ Public Class Plugin
         End Sub
 
         Public Shared Sub SaveSettings()
+            ForgetProfileMatches()
             Dim settingsUrl As String = mbApiInterface.Setting_GetPersistentStoragePath() & "UPnPSettings.ini"
             Try
                 Dim data As New UPnPSettingsXmlData() With {
@@ -1118,6 +1133,7 @@ Public Class Plugin
                     .ForceNativeStreamForRadio = ForceNativeStreamForRadio,
                     .LogDebugInfo = LogDebugInfo,
                     .ClearLogOnStartup = ClearLogOnStartup,
+                    .FollowMusicBeeSkin = FollowMusicBeeSkin,
                     .FilterPrefix = FilterPrefix,
                     .PlaylistPrefix = PlaylistPrefix,
                     .RandomSourceFilter = RandomSourceFilter,
@@ -1167,30 +1183,46 @@ Public Class Plugin
             Return sb.ToString()
         End Function
 
+        ' The profile with the longest user-agent text found in this one, as the most specific; of two
+        ' equally long, the first in stored order. The generic one when none is found.
+        Public Shared Function MatchProfile(userAgent As String) As StreamingProfile
+            Dim match As StreamingProfile = StreamingProfiles(0)
+            Dim matchLength As Integer = -1
+            For index As Integer = 1 To StreamingProfiles.Count - 1
+                For Each agent As String In StreamingProfiles(index).UserAgents
+                    If agent.Length > matchLength AndAlso userAgent.IndexOf(agent, StringComparison.OrdinalIgnoreCase) <> -1 Then
+                        match = StreamingProfiles(index)
+                        matchLength = agent.Length
+                    End If
+                Next agent
+            Next index
+            Return match
+        End Function
+
+        ' Which profile a user-agent gets is remembered; edited profiles must be matched again.
+        Public Shared Sub ForgetProfileMatches()
+            SyncLock userAgentProfiles
+                userAgentProfiles.Clear()
+            End SyncLock
+        End Sub
+
+        ' The text a request is matched to a profile by.
+        Public Shared Function UserAgentOf(requestHeaders As Dictionary(Of String, String)) As String
+            Dim userAgent As String = Nothing
+            If requestHeaders.TryGetValue("X-AV-Client-Info", userAgent) AndAlso userAgent.IndexOf("PLAYSTATION 3", StringComparison.OrdinalIgnoreCase) <> -1 Then Return "PLAYSTATION 3"
+            Return If(requestHeaders.TryGetValue("User-Agent", userAgent), userAgent, "")
+        End Function
+
         Public Shared Function GetStreamingProfile(requestHeaders As Dictionary(Of String, String)) As StreamingProfile
-            Dim userAgent As String
-            If requestHeaders.TryGetValue("X-AV-Client-Info", userAgent) AndAlso userAgent.IndexOf("PLAYSTATION 3", StringComparison.OrdinalIgnoreCase) <> -1 Then
-                userAgent = "PLAYSTATION 3"
-            ElseIf Not requestHeaders.TryGetValue("User-Agent", userAgent) Then
-                userAgent = ""
-            End If
+            Dim userAgent As String = UserAgentOf(requestHeaders)
             SyncLock userAgentProfiles
                 Dim profile As StreamingProfile = Nothing
                 If Not userAgentProfiles.TryGetValue(userAgent, profile) Then
-                    For index As Integer = 1 To StreamingProfiles.Count - 1
-                        profile = StreamingProfiles(index)
-                        For agentIndex As Integer = 0 To profile.UserAgents.Length - 1
-                            If userAgent.IndexOf(profile.UserAgents(agentIndex), StringComparison.OrdinalIgnoreCase) <> -1 Then
-                                userAgentProfiles.Add(userAgent, profile)
-                                LogInformation("Profile", profile.ProfileName & ", useragent=" & userAgent)
-                                Return profile
-                            End If
-                        Next agentIndex
-                    Next index
-                    profile = StreamingProfiles(0)
+                    profile = MatchProfile(userAgent)
                     userAgentProfiles.Add(userAgent, profile)
                 End If
-                LogInformation("Profile", profile.ProfileName & ", useragent=" & userAgent)
+                ' Asked on every request; one line per device says it.
+                LogInformation("Profile", profile.ProfileName & ", useragent=" & userAgent, once:=True)
                 Return profile
             End SyncLock
         End Function

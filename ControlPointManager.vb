@@ -46,6 +46,30 @@ Partial Public Class Plugin
             End SyncLock
         End Sub
 
+        ' Asks the network again; players already found stay listed.
+        Public Sub Rescan()
+            Try
+                SyncLock resourceLock
+                    ShutdownSearchThreads(Nothing)
+                    ExecuteSearchForRenderingDevices()
+                End SyncLock
+            Catch ex As Exception
+                LogError(ex, "ControlPointManager:Rescan")
+            End Try
+        End Sub
+
+        ' The players found so far. False while one is still being read, rather than making the caller wait.
+        Public Shared Function TryGetRenderers(ByRef renderers As List(Of MediaRendererDevice), ByRef playingTo As MediaRendererDevice) As Boolean
+            If Not Monitor.TryEnter(renderingDevices) Then Return False
+            Try
+                renderers = New List(Of MediaRendererDevice)(renderingDevices)
+                playingTo = activeRenderingDevice
+                Return True
+            Finally
+                Monitor.Exit(renderingDevices)
+            End Try
+        End Function
+
         Public Sub Restart()
             If activeRenderingDevice IsNot Nothing Then
                 activeRenderingDevice.StopPlayback(True)
@@ -185,7 +209,7 @@ Partial Public Class Plugin
                             OrElse String.Compare(nt, "urn:schemas-upnp-org:device:MediaRenderer:3", StringComparison.OrdinalIgnoreCase) = 0)
                     End If
                 Next index
-                Dim receivingAddress As String = "unknown address"
+                Dim receivingAddress As String = ""
                 If Settings.LogDebugInfo AndAlso TypeOf receivingSocket Is IPEndPoint Then
                     receivingAddress = DirectCast(receivingSocket, IPEndPoint).Address.ToString()
                 End If
@@ -230,7 +254,7 @@ Partial Public Class Plugin
                                     devicesChanged = True
                                     renderingDevices.Add(device)
                                 End If
-                                LogInformation("ProcessMessage " & receivingAddress, "device '" & udn & ":" & device.FriendlyName & "',valid=" & device.IsValidRenderer)
+                                LogInformation("ProcessMessage", "device '" & udn & ":" & device.FriendlyName & "',valid=" & device.IsValidRenderer, receivingAddress)
                             End If
                         ElseIf notificationSubType = "ssdp:byebye" AndAlso deviceIndex <> -1 Then
                             devicesChanged = True
@@ -240,7 +264,7 @@ Partial Public Class Plugin
                             Dim device As MediaRendererDevice = renderingDevices(deviceIndex)
                             device.Activate(False)
                             renderingDevices.RemoveAt(deviceIndex)
-                            LogInformation("ProcessMessage " & receivingAddress, "device '" & udn & ":" & device.FriendlyName & "' disconnected")
+                            LogInformation("ProcessMessage", "device '" & udn & ":" & device.FriendlyName & "' disconnected", receivingAddress)
                         End If
                     End SyncLock
                     If devicesChanged Then
@@ -264,8 +288,9 @@ Partial Public Class Plugin
         End Function
     End Class  ' ControlPointManager
 
-    Friend Class MediaRendererDevice
+    Partial Friend Class MediaRendererDevice
         Public ReadOnly FriendlyName As String
+        Public ReadOnly HostAddress As String
         Public ReadOnly Udn As New HashSet(Of String)(StringComparer.Ordinal)
         Private isActive As Boolean = False
         Private ReadOnly modelDescription As String = ""
@@ -292,6 +317,8 @@ Partial Public Class Plugin
         ' F16 - last URL we sent through PlayToDevice. Compared against the next track's URL at
         ' QueueNext time to detect format mismatches that could cause an audible pop at transition.
         Private lastSourceUrl As String = ""
+        ' The address on this server of the track the device was given, or has moved on to.
+        Private currentStreamUrl As String = ""
         ' Last URL the device reported as CurrentTrackURI in GetPositionInfo. Compared on each status
         ' timer tick to detect a NextURI handoff (device's TrackURI changed from old → queued nextPlayUrl).
         Private deviceCurrentTrackUri As String = ""
@@ -372,6 +399,7 @@ Partial Public Class Plugin
         ' alive/byebye messages.
         Public Sub New(deviceLocationUrl As Uri)
             'Me.deviceLocationUrl = deviceLocationUrl
+            HostAddress = deviceLocationUrl.Host
             Dim xml As String = GetXmlDocument(deviceLocationUrl)
             For retry As Integer = 1 To 2
                 Try
@@ -419,7 +447,7 @@ Partial Public Class Plugin
                     Exit For
                 Catch ex As XmlException
                     If retry = 2 Then
-                        Throw LogError(ex, "NewMediaRendererDevice:" & deviceLocationUrl.ToString(), xml)
+                        Throw LogError(ex, "NewMediaRendererDevice", deviceLocationUrl.ToString() & " " & xml)
                     End If
                 End Try
             Next retry
@@ -494,6 +522,27 @@ Partial Public Class Plugin
             End If
         End Sub
 
+        ' The model description the device gives of itself, "" when it gives none.
+        Public ReadOnly Property DeviceModel() As String
+            Get
+                Return modelDescription
+            End Get
+        End Property
+
+        ' What a profile's "user-agent contains" text is matched against when playing to this device.
+        Public ReadOnly Property ProfileUserAgent() As String
+            Get
+                Return modelDescription & "|" & lastServerHeader
+            End Get
+        End Property
+
+        ' The part of it that best tells this device apart: its model, else the software it runs.
+        Public ReadOnly Property ProfileMatchText() As String
+            Get
+                Return If(modelDescription.Length > 0, modelDescription, If(lastServerHeader, "")).Replace("|", " ").Trim()
+            End Get
+        End Property
+
         Public ReadOnly Property IsValidRenderer() As Boolean
             Get
                 Return (avTransportSCPDUri IsNot Nothing AndAlso avTransportEventUrl IsNot Nothing AndAlso connectionManagerUrl IsNot Nothing AndAlso renderingControlEventUrl IsNot Nothing)
@@ -507,15 +556,14 @@ Partial Public Class Plugin
                     If isActive Then
                         Activate(False)
                     End If
-                    If directory Is Nothing Then
-                        Dim requestHeaders As New Dictionary(Of String, String) From {
-                            {"User-Agent", modelDescription & "|" & lastServerHeader}
-                        }
-                        streamingProfile = Settings.GetStreamingProfile(requestHeaders)
-                        directory = ItemManager.GetItemManager(requestHeaders)
-                        If lastServerHeader IsNot Nothing AndAlso lastServerHeader.IndexOf("Platinum", StringComparison.OrdinalIgnoreCase) <> -1 Then
-                            directory.DisablePcmTimeSeek = True
-                        End If
+                    ' Looked up on every activation, so a profile saved since the last one applies.
+                    Dim requestHeaders As New Dictionary(Of String, String) From {
+                        {"User-Agent", ProfileUserAgent}
+                    }
+                    streamingProfile = Settings.GetStreamingProfile(requestHeaders)
+                    directory = ItemManager.GetItemManager(requestHeaders)
+                    If lastServerHeader IsNot Nothing AndAlso lastServerHeader.IndexOf("Platinum", StringComparison.OrdinalIgnoreCase) <> -1 Then
+                        directory.DisablePcmTimeSeek = True
                     End If
                     xml = GetXmlDocument(avTransportSCPDUri)
                     For retry As Integer = 1 To 2
@@ -661,10 +709,10 @@ Partial Public Class Plugin
                 End If
                 Return True
             Catch ex As XmlException
-                LogError(ex, "Activate:" & active & ":" & avTransportSCPDUri.ToString(), xml)
+                LogError(ex, "Activate", "active=" & active & " " & avTransportSCPDUri.ToString() & " " & xml)
                 Return False
             Catch ex As Exception
-                LogError(ex, "Activate:" & active)
+                LogError(ex, "Activate", "active=" & active)
                 Return False
             End Try
         End Function
@@ -780,6 +828,63 @@ Partial Public Class Plugin
                 Return 0
             End Get
         End Property
+
+        ' Read from what the plugin already tracks: nothing is asked of the device. No lock either,
+        ' because the one guarding these fields is held while the device is being waited for.
+        Public Function ReadStatus() As PlaybackStatus
+            Dim status As New PlaybackStatus
+            Dim state As PlayState = If(playToMode, currentPlayState, Plugin.PlayState.Stopped)
+            ' A track just sent to the device and not yet seen playing.
+            If playToMode AndAlso state = Plugin.PlayState.Stopped AndAlso pendingStartTicks <> 0 Then state = Plugin.PlayState.Loading
+            Dim icon As String
+            Select Case state
+                Case Plugin.PlayState.Playing : icon = "▶"
+                Case Plugin.PlayState.Paused : icon = "‖"
+                Case Plugin.PlayState.Loading : icon = "…"
+                Case Else
+                    status.Stream = "■"
+                    Return status
+            End Select
+            status.Stream = icon & " " & StreamText()
+            status.NextTrack = NextTrackText()
+            Return status
+        End Function
+
+        Private Function StreamText() As String
+            Dim source As String = SourceFormatText(lastSourceUrl)
+            Dim convertedTo As String = Nothing
+            If Not ServedFormats.TryGet(HostAddress, currentStreamUrl, convertedTo) Then
+                Return source & " - " & L("StaNotFetched")
+            End If
+            If convertedTo.Length = 0 Then Return String.Format(L("StaSentAsIs"), source)
+            Return String.Format(L("StaConverted"), source, convertedTo)
+        End Function
+
+        ' A library file's format and sample rate, as in "FLAC 44.1 kHz".
+        Private Shared Function SourceFormatText(url As String) As String
+            If String.IsNullOrEmpty(url) Then Return L("StaContinuous")
+            Dim text As String = ""
+            Dim dot As Integer = url.LastIndexOf("."c)
+            If dot > 0 AndAlso url.Length - dot <= 5 Then text = url.Substring(dot + 1).ToUpperInvariant()
+            Dim sampleRate As Integer
+            If Integer.TryParse(mbApiInterface.Library_GetFileProperty(url, DirectCast(-FilePropertyType.SampleRate, FilePropertyType)), sampleRate) AndAlso sampleRate > 0 Then
+                text = (text & " " & SampleRateText(sampleRate)).Trim()
+            End If
+            Return If(text.Length = 0, url, text)
+        End Function
+
+        Private Function NextTrackText() As String
+            If Settings.ContinuousOutput Then Return L("StaNextContinuous")
+            Dim source As String = nextPlaySourceUrl
+            If queueNextTrackPending AndAlso Not String.IsNullOrEmpty(source) Then
+                Dim title As String = mbApiInterface.Library_GetFileTag(source, Plugin.MetaDataType.TrackTitle)
+                Return String.Format(L("StaNextQueued"), If(String.IsNullOrEmpty(title), IO.Path.GetFileName(source), title))
+            End If
+            If Not deviceAdvertisesSetNext Then Return L("StaNextUnsupported")
+            If streamingProfile IsNot Nothing AndAlso Not streamingProfile.EnableNextUri Then Return L("StaNextProfileOff")
+            If Not supportSetNextInQueue Then Return L("StaNextRefused")
+            Return L("StaNextWaiting")
+        End Function
 
         Private Function GetPlayStateInformation() As Exception
             Dim xml As String = Nothing
@@ -1002,6 +1107,7 @@ Partial Public Class Plugin
                 Finally
                     LogInformation("Play", sourceUrl & " (" & url & ")")
                 End Try
+                currentStreamUrl = url
                 currentPlayStartTimeEstimated = True
                 playToMode = True
                 playRequestTicks = DateTime.UtcNow.Ticks
@@ -1357,6 +1463,7 @@ Partial Public Class Plugin
                         End Try
                         LogInformation("NextUri:Transition", "device rolled over to queued URL: " & nextPlayUrl & " (repeat=" & repeatMode.ToString() & ")")
                         queueNextTrackPending = False
+                        currentStreamUrl = nextPlayUrl
                         nextPlayUrl = ""
                         nextPlaySourceUrl = ""
                         suppressNextSoapCall = True
@@ -1485,8 +1592,9 @@ Partial Public Class Plugin
                                 offset += count
                             Loop
                         End If
-                        If statusCode <> 200 AndAlso Not ignoreError Then
-                            LogInformation("PostSoapRequest", statusCode & ",send=" & Encoding.UTF8.GetString(headerData) & Encoding.UTF8.GetString(sendData))
+                        ' What was sent is kept only while debug information is logged.
+                        If statusCode <> 200 AndAlso Not ignoreError AndAlso sendData IsNot Nothing Then
+                            LogInformation("PostSoapRequest", statusCode & ",send=" & Encoding.UTF8.GetString(headerData) & Encoding.UTF8.GetString(sendData), url.Host)
                         End If
                         If statusCode <> 405 Then
                             Exit For
@@ -1506,7 +1614,7 @@ Partial Public Class Plugin
                                 functionParameters &= parameters(index) & "=" & arguments(index)
                             Next index
                         End If
-                        LogInformation("SoapRequest" & ":" & action & ":" & service & ":" & functionParameters, Encoding.UTF8.GetString(buffer))
+                        LogInformation("SoapRequest", action & ":" & service & ":" & functionParameters & " reply: " & Encoding.UTF8.GetString(buffer), url.Host)
                     End If
                     If returnStatusCode Then
                         Return statusCode.ToString()

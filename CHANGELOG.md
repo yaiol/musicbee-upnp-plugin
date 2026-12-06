@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0 — 2026-12-06
+
+- Add a Formats tab under Debug: pick a player and send it a short test tone in each output format (FLAC, WAV 24/16-bit, AAC, Ogg Vorbis, MP3), to see which ones it plays, how long it takes to start, and whether it moves on to a next track
+- Add Backup and Restore buttons next to Save and Cancel: they save your settings and view layout to one zip file and bring them back, checking the file first and keeping the previous settings as a copy
+- Merge the Library Options and Library Paths tabs into one Library tab with Options and Paths sub-tabs
+- Add a Devices tab under Debug that lists the players and the clients that browse or play, with the format each one was last served, whether it takes a next track, and a state icon; a Test button plays a 4-second tone on a player
+- Add Create profile from device, and Duplicate buttons for profiles, library paths and path templates
+- Match a client to a profile by the longest matching user-agent fragment; mark the profiles in use with ● and show the devices of the selected profile
+- Make the settings dialog follow MusicBee's skin colours, and align every control on a 24-pixel grid
+- Replace the error log with a debug log in CSV format: Debug > Log groups repeated errors and has a Save log button
+- Add Save diagnostics: one zip on your desktop with a summary, the log and the settings, to attach to a bug report
+- Add an Encoders tab under Debug that tests each encoder MusicBee names, with a button that opens the encoders folder
+- Merge library paths where one is the prefix of another, and list a single merged group directly at the root
+- Drop the local and remote address from log lines; the remote address now appears in the Device column
+- Remove the Renderer debug tab
+
 ## 2.1.6 — 2026-12-01
 
 - Fixed playback stopping after the first track on players such as Daphile (Lyrion Music Server), which only report their playing state to an app that subscribed to their notifications; the plugin now subscribes, and renews the subscription while the player is selected

@@ -73,6 +73,14 @@ Partial Public Class Plugin
             End If
         End Sub
 
+        ' The address of the device that sent the request; empty if the connection cannot say.
+        Public ReadOnly Property RemoteAddress As String
+            Get
+                Dim endPoint As System.Net.IPEndPoint = TryCast(Socket.Client.RemoteEndPoint, System.Net.IPEndPoint)
+                Return If(endPoint Is Nothing, "", endPoint.Address.ToString())
+            End Get
+        End Property
+
         Public Function GetLength() As Integer
             Return Integer.Parse(Headers("Content-Length"))
         End Function

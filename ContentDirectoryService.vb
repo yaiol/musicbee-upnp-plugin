@@ -136,6 +136,7 @@ Partial Public Class Plugin
                 LogInformation("RegisterDevice", "Invalid Browse Args:" & StartingIndex & "," & RequestedCount & "," & BrowseFlag.ToString())
                 Throw New SoapException(402, "Invalid Args")
             End If
+            ClientHistory.Record(request)
             Dim directory As ItemManager = ItemManager.GetItemManager(request.Headers)
             Try
                 directory.Browse(request.Headers, ObjectID, browseFlagValue, Filter, CInt(startIndexValue), If(requestCountValue > Integer.MaxValue, Integer.MaxValue, CInt(requestCountValue)), SortCriteria, result, numberReturned, totalMatches)
@@ -174,6 +175,7 @@ Partial Public Class Plugin
                 LogInformation("Search", "Invalid Args: " & StartingIndex & "," & RequestedCount)
                 Throw New SoapException(402, "Invalid Args")
             End If
+            ClientHistory.Record(request)
             Dim directory As ItemManager = ItemManager.GetItemManager(request.Headers)
             Dim result As String = Nothing
             Dim numberReturned As String = Nothing

@@ -157,19 +157,19 @@ Partial Public Class Plugin
                 Try
                     method.Invoke(Me, parameterValues)
                 Catch ex As ArgumentException
-                    LogError(ex, "Proceed Control", soapAction)
+                    LogError(ex, "ProceedControl", soapAction)
                     Throw New SoapException(402, "Invalid Args")
                 Catch ex As TargetParameterCountException
-                    LogError(ex, "Proceed Control", soapAction)
+                    LogError(ex, "ProceedControl", soapAction)
                     Throw New SoapException(402, "Invalid Args")
                 Catch ex As TargetInvocationException
                     Try
                         soapAction &= Environment.NewLine & Encoding.UTF8.GetString(stream.ToArray())
                     Catch
                     End Try
-                    LogError(ex, "Proceed Control", soapAction)
+                    LogError(ex, "ProceedControl", soapAction)
                     If ex.InnerException IsNot Nothing Then
-                        LogError(ex.InnerException, "Proceed Control", ex.InnerException.StackTrace)
+                        LogError(ex.InnerException, "ProceedControl", ex.InnerException.StackTrace)
                     End If
                     If TypeOf ex.InnerException Is SoapException Then
                         Throw ex.InnerException
