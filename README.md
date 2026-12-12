@@ -420,6 +420,10 @@ The assembly is deliberately named `mb_UPnP_yaiol.dll` and announces itself as *
 - The UPnP 2025 fork by **BoringName** for ideas and bug catalogs.
 - [daibaron](https://getmusicbee.com/forum/index.php?action=profile;u=23441) for his ideas.
 
+## License
+
+Released under the [MIT License](LICENSE), with Steven Mayall's permission for the original code.
+
 <div align="center">
   <sub>MusicBee UPnP Plugin is part of <a href="https://apps.yaiol.com">yaiol Applications</a>.</sub>
 </div>
