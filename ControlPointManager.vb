@@ -70,8 +70,8 @@ Partial Public Class Plugin
             End Try
         End Function
 
-        Public Sub Restart()
-            If activeRenderingDevice IsNot Nothing Then
+        Public Sub Restart(Optional keepPlayback As Boolean = False)
+            If activeRenderingDevice IsNot Nothing AndAlso Not keepPlayback Then
                 activeRenderingDevice.StopPlayback(True)
             End If
             If Not Settings.EnablePlayToDevice Then

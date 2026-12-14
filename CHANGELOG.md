@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.1 — 2026-12-14
+
+- Restart nothing when Windows reports a network change that leaves this PC's addresses as they were, such as a VPN reconnecting
+- Keep playing to a device through a network change while this PC keeps the address the device was given, and keep advertising that address
+- Fix a converted track that could play silent when the player asked for its headers before its audio
+- Announce raw PCM streams with their sample rate and channel count
+- Release the plugin under the MIT licence, with Steven Mayall's permission for the original code
+- Bring the README up to date with the 2.2.0 settings dialog
+
 ## 2.2.0 — 2026-12-06
 
 - Add a Formats tab under Debug: pick a player and send it a short test tone in each output format (FLAC, WAV 24/16-bit, AAC, Ogg Vorbis, MP3), to see which ones it plays, how long it takes to start, and whether it moves on to a next track

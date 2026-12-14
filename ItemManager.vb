@@ -4844,8 +4844,8 @@ Partial Public Class Plugin
                 If filterSet Is Nothing OrElse filterSet.Any(Function(a) a.StartsWith("res")) Then
                     Dim forcedCodec As FileCodec = If(IsCodecSupported(FileCodec.Pcm), FileCodec.Pcm, FileCodec.Wave)
                     writer.WriteStartElement("res")
-                    writer.WriteAttributeString("protocolInfo", String.Format("http-get:*:{0}:{1}", GetMime(forcedCodec, streamingProfile.TranscodeBitDepth), GetEncodeFeature(forcedCodec, True)))
                     Dim sampleRate As Integer = If(streamingProfile.TranscodeSampleRate = -1, If(44100 < streamingProfile.MinimumSampleRate, streamingProfile.MinimumSampleRate, 44100), streamingProfile.TranscodeSampleRate)
+                    writer.WriteAttributeString("protocolInfo", String.Format("http-get:*:{0}:{1}", GetAnnouncedMime(forcedCodec, streamingProfile.TranscodeBitDepth, sampleRate, 2), GetEncodeFeature(forcedCodec, True)))
                     If filterSet Is Nothing OrElse filterSet.Contains("res@sampleFrequency") Then
                         writer.WriteAttributeString("sampleFrequency", sampleRate.ToString())
                     End If
@@ -5185,7 +5185,7 @@ Partial Public Class Plugin
                     For Each encoder As AudioEncoder In encodeSettings.Audio.Encoders
                         If (encoder.Codec = forcedCodec AndAlso (forcedCodec <> sourceFileCodec OrElse forceEncode)) OrElse ((forcedCodec = FileCodec.Unknown OrElse forcedCodec = FileCodec.AnyPcm) AndAlso (((encoder.Codec = FileCodec.Pcm OrElse encoder.Codec = FileCodec.Wave) AndAlso Not Settings.BandwidthConstrained))) Then
                             writer.WriteStartElement("res")
-                            writer.WriteAttributeString("protocolInfo", String.Format("http-get:*:{0}:{1}", GetMime(encoder.Codec, streamingProfile.TranscodeBitDepth), GetEncodeFeature(encoder.Codec, (duration.Ticks <= 0))))
+                            writer.WriteAttributeString("protocolInfo", String.Format("http-get:*:{0}:{1}", GetAnnouncedMime(encoder.Codec, streamingProfile.TranscodeBitDepth, encodeSampleRate, channelCount), GetEncodeFeature(encoder.Codec, (duration.Ticks <= 0))))
                             Dim isPcmData As Boolean = (encoder.Codec = FileCodec.Pcm OrElse encoder.Codec = FileCodec.Wave)
                             If duration.Ticks > 0 Then
                                 If filterSet Is Nothing OrElse filterSet.Contains("res@duration") Then
@@ -5340,6 +5340,14 @@ Partial Public Class Plugin
 
         Private Function IsMimeAdvertised(mime As String) As Boolean
             Return SupportedMimeTypes IsNot Nothing AndAlso SupportedMimeTypes.Any(Function(supported) supported.StartsWith(mime, StringComparison.OrdinalIgnoreCase))
+        End Function
+
+        ' Raw PCM has no header: the announced type has to carry the rate and the channel count,
+        ' and some players never fetch a stream announced without them.
+        Private Function GetAnnouncedMime(codec As FileCodec, bitDepth As Integer, sampleRate As Integer, channelCount As Integer) As String
+            Dim mime As String = GetMime(codec, bitDepth)
+            If codec <> FileCodec.Pcm Then Return mime
+            Return mime & ";rate=" & sampleRate & ";channels=" & If(channelCount > 0, channelCount, 2)
         End Function
 
         Private Function GetMime(codec As FileCodec, bitDepth As Integer) As String

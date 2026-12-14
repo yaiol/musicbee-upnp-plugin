@@ -38,6 +38,10 @@ Partial Public Class Plugin
                     LoadLibraryEx(Application.StartupPath & "\bassmix.dll", IntPtr.Zero, &H8)
                 End If
                 Dim sourceHandle As Integer = streamHandle
+                ' A player may send HEAD before GET on the same stream. BASS lets a source sit in one
+                ' mixer only, so the second request must reuse the first one's mixer or it reads nothing.
+                Dim existingMixer As Integer = BASS_Mixer_ChannelGetMixer(sourceHandle)
+                If existingMixer <> 0 Then Return existingMixer
                 streamHandle = BASS_Mixer_StreamCreate(encodeSampleRate, encodeChannelCount, (Bass.BASSFlag.BASS_STREAM_DECODE Or Bass.BASSFlag.BASS_SAMPLE_FLOAT))
                 Dim mixFlags As Bass.BASSFlag = (Bass.BASSFlag.BASS_STREAM_AUTOFREE Or Bass.BASSFlag.BASS_MIXER_NORAMPIN)
                 If channelCount = 1 AndAlso encodeChannelCount > 1 Then
@@ -188,6 +192,9 @@ Partial Public Class Plugin
         End Function
         <DllImport("bassmix.dll", CharSet:=CharSet.Auto)> _
         Private Shared Function BASS_Mixer_StreamCreate(freq As Integer, chans As Integer, flags As Bass.BASSFlag) As Integer
+        End Function
+        <DllImport("bassmix.dll")> _
+        Private Shared Function BASS_Mixer_ChannelGetMixer(handle As Integer) As Integer
         End Function
         <DllImport("bassmix.dll", CharSet:=CharSet.Auto)> _
         Private Shared Function BASS_Mixer_StreamAddChannel(handle As Integer, channel As Integer, flags As Bass.BASSFlag) As <MarshalAs(UnmanagedType.Bool)> Boolean

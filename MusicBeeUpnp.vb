@@ -277,18 +277,33 @@ Public Class Plugin
         Try
             LogInformation("NetworkChange_NetworkAddressChanged", "")
             SyncLock networkLock
+                ' Windows raises this for any adapter event, a VPN reconnecting included, whether or
+                ' not an address moved: only what actually changed is restarted.
+                Dim previousAddresses As String = AdvertisedAddresses()
+                Dim previousHost As String = PrimaryHost
                 GetNetworkAddresses()
+                If AdvertisedAddresses() = previousAddresses AndAlso PrimaryHost = previousHost Then
+                    LogInformation("NetworkChange_NetworkAddressChanged", "addresses unchanged - nothing restarted")
+                    Return
+                End If
                 If server IsNot Nothing Then
                     server.Restart(False)
                 End If
                 If controller IsNot Nothing Then
-                    controller.Restart()
+                    ' The player keeps fetching from the address it was given: while this PC still
+                    ' has it, playback is left alone.
+                    controller.Restart(keepPlayback:=hostAddresses.Any(Function(a) a.ToString() = previousHost))
                 End If
             End SyncLock
         Catch ex As Exception
             LogError(ex, "NetworkChange_NetworkAddressChanged")
         End Try
     End Sub
+
+    ' The addresses and masks in use, in a form two reads of the network can be compared by.
+    Private Shared Function AdvertisedAddresses() As String
+        Return String.Join(",", hostAddresses.Select(Function(a, index) a.ToString() & "/" & String.Join(".", subnetMasks(index))).OrderBy(Function(a) a))
+    End Function
 
     ' One usable IPv4 interface, as discovered by GetNetworkAddresses.
     Private Class NetCandidate
@@ -344,7 +359,10 @@ Public Class Plugin
 
         Dim addressList As New List(Of IPAddress)
         Dim subnetMaskList As New List(Of Byte())
-        defaultHost = Nothing
+        ' An address already in use stays the one advertised while it lasts: a VPN adapter appearing
+        ' ahead of the LAN must not take its place.
+        Dim previousHost As String = defaultHost
+        defaultHost = If(selected.Any(Function(c) c.Address.ToString() = previousHost AndAlso Not IPAddress.IsLoopback(c.Address)), previousHost, Nothing)
         For Each c As NetCandidate In selected
             If c.DnsEligible AndAlso defaultHost Is Nothing Then
                 defaultHost = c.Address.ToString()
@@ -387,9 +405,15 @@ Public Class Plugin
         Return False
     End Function
 
+    Private Shared ReadOnly Property PrimaryHost() As String
+        Get
+            Return If(String.IsNullOrEmpty(Settings.IpAddress), defaultHost, Settings.IpAddress)
+        End Get
+    End Property
+
     Private Shared ReadOnly Property PrimaryHostUrl() As String
         Get
-            Return "http://" & If(String.IsNullOrEmpty(Settings.IpAddress), defaultHost, Settings.IpAddress) & ":" & boundServerPort
+            Return "http://" & PrimaryHost & ":" & boundServerPort
         End Get
     End Property
 
