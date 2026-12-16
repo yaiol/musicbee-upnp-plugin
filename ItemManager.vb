@@ -1121,7 +1121,7 @@ Partial Public Class Plugin
                 If playlistUrl Is Nothing Then
                     Exit Do
                 End If
-                If mbApiInterface.Playlist_GetType(playlistUrl) <> PlaylistFormat.Radio Then
+                If Not IsHiddenPlaylist(playlistUrl) Then
                     Dim playlistFullName As String = mbApiInterface.Playlist_GetName(playlistUrl)
                     ' Browse-views: skip playlist if its binding says not exposed. The Hidden
                     ' template (Views tab Apply) toggles binding.Exposed; missing bindings (e.g.
@@ -1721,7 +1721,7 @@ Partial Public Class Plugin
             ' Multi-path or non-trivial single path - eagerly load the playlist's tracks.
             Dim filenames() As String = Nothing
             Try
-                mbApiInterface.Playlist_QueryFilesEx(folder.Path, filenames)
+                filenames = PlaylistFileUrls(folder.Path)
             Catch
                 Return
             End Try
@@ -2511,10 +2511,10 @@ Partial Public Class Plugin
             End If
             LoadLibrary()
             If streamingProfile.WmcCompatability AndAlso (containerId = "F" OrElse searchCriteria = "upnp:class derivedfrom ""object.container.playlistContainer"" and @refID exists false") Then
-                Browse(headers, "13", BrowseFlag.BrowseDirectChildren, filter, startingIndex, requestedCount, sortCriteria, result, numberReturned, totalMatches)
+                Browse(headers, "", "13", BrowseFlag.BrowseDirectChildren, filter, startingIndex, requestedCount, sortCriteria, result, numberReturned, totalMatches)
             ElseIf streamingProfile.WmcCompatability AndAlso (containerId = "5" OrElse containerId = "6" OrElse containerId = "7") Then
                 LoadNode(template, tree, True)
-                Browse(headers, If(containerId = "5", "1_103", If(containerId = "6", "1_101", "1_100")), BrowseFlag.BrowseDirectChildren, filter, startingIndex, requestedCount, sortCriteria, result, numberReturned, totalMatches)
+                Browse(headers, "", If(containerId = "5", "1_103", If(containerId = "6", "1_101", "1_100")), BrowseFlag.BrowseDirectChildren, filter, startingIndex, requestedCount, sortCriteria, result, numberReturned, totalMatches)
             ElseIf HandleLazySearch(headers, containerId, searchCriteria, filter, startingIndex, requestedCount, result, numberReturned, totalMatches) Then
                 ' Handled by the new lazy-aware search path (handles BubbleUPnP's
                 ' "(upnp:class ... and dc:title contains "TERM")" queries for both
@@ -2646,7 +2646,7 @@ Partial Public Class Plugin
         '   T  - at depth = hierarchy.Length, emit tracks directly (no album layer)
         '   AT - at depth = hierarchy.Length, emit album containers; tracks at depth+1
         ' The album layer honours the path's AlbumGroupBy (composite identity + title + sort).
-        Private Sub LazyBrowse(hostUrl As String, filterSet As HashSet(Of String), objectId As String, startingIndex As Integer, requestedCount As Integer, ByRef result As String, ByRef numberReturned As String, ByRef totalMatches As String)
+        Private Sub LazyBrowse(hostUrl As String, clientAddress As String, filterSet As HashSet(Of String), objectId As String, startingIndex As Integer, requestedCount As Integer, ByRef result As String, ByRef numberReturned As String, ByRef totalMatches As String)
             Dim text As New StringBuilder(16384)
             Dim xmlSettings As New XmlWriterSettings With {
                 .OmitXmlDeclaration = True
@@ -2716,7 +2716,7 @@ Partial Public Class Plugin
                         ' playlist order (NOT album order) so playback respects the curated
                         ' sequence.
                         Dim playlistUrl As String = endpoint.Substring("playlist:".Length)
-                        Dim slice As List(Of String()) = GetLazyTracksSliceForPlaylist(playlistUrl, startingIndex, requestedCount, total)
+                        Dim slice As List(Of String()) = GetLazyTracksSliceForPlaylist(playlistUrl, clientAddress, startingIndex, requestedCount, total)
                         For Each t As String() In slice
                             WriteAudioFileDIDL(writer, hostUrl, filterSet, objectId, t, "object.item.audioItem.musicTrack")
                             emitted += 1
@@ -3896,10 +3896,43 @@ Partial Public Class Plugin
             Return result
         End Function
 
+        ' MusicBee reports a Mixer (.xradiopf) as PlaylistFormat.Radio. Mixers hold library
+        ' tracks and are listed; any other radio-type playlist stays hidden.
+        Friend Shared Function IsHiddenPlaylist(url As String) As Boolean
+            Return mbApiInterface.Playlist_GetType(url) = PlaylistFormat.Radio AndAlso Not IsMixer(url)
+        End Function
+
+        Private Shared Function IsMixer(url As String) As Boolean
+            Return url.EndsWith(".xradiopf", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ' The tracks of a playlist. A Mixer's own file is empty and its sources are the smart
+        ' playlists stored beside it as <name>.xradiopf_0, _1...: if MusicBee returns nothing
+        ' for the Mixer itself, take the union of those.
+        Private Shared Function PlaylistFileUrls(playlistUrl As String) As String()
+            Dim urls() As String = Nothing
+            mbApiInterface.Playlist_QueryFilesEx(playlistUrl, urls)
+            If Not IsMixer(playlistUrl) Then Return urls
+            If urls IsNot Nothing AndAlso urls.Length > 0 Then Return urls
+            Dim merged As New List(Of String)
+            Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim index As Integer = 0
+            Do While IO.File.Exists(playlistUrl & "_" & index)
+                Dim part() As String = Nothing
+                LazyQueryFilesEx(IO.File.ReadAllText(playlistUrl & "_" & index), part, "Mixer source " & index)
+                If part IsNot Nothing Then
+                    For Each track As String In part
+                        If seen.Add(track) Then merged.Add(track)
+                    Next
+                End If
+                index += 1
+            Loop
+            Return merged.ToArray()
+        End Function
+
         ' Enumerate playlists known to MusicBee via the Playlist_Query* iterator. The
         ' resource Id is the playlist URL (path on disk) - what Playlist_QueryFilesEx
         ' needs to fetch the file list. Display name is taken from Playlist_GetName.
-        ' Excludes Radio playlists (PlaylistFormat.Radio) which surface elsewhere.
         Private Shared Function EnumerateLazyPlaylists() As List(Of LazyResourceEntry)
             Dim list As New List(Of LazyResourceEntry)
             Try
@@ -3907,7 +3940,7 @@ Partial Public Class Plugin
                 Do
                     Dim url As String = mbApiInterface.Playlist_QueryGetNextPlaylist()
                     If url Is Nothing Then Exit Do
-                    If mbApiInterface.Playlist_GetType(url) = PlaylistFormat.Radio Then Continue Do
+                    If IsHiddenPlaylist(url) Then Continue Do
                     Dim name As String = mbApiInterface.Playlist_GetName(url)
                     ' Honor the per-playlist visibility flag. Bindings are keyed by full name
                     ' ("playlist:" & Playlist_GetName), matching View.DiscoverEndpoints.
@@ -3958,15 +3991,18 @@ Partial Public Class Plugin
             Return slice
         End Function
 
-        ' Playlist equivalent - URL list cached per playlist, slice-fetched for tags.
-        Private Function GetLazyTracksSliceForPlaylist(playlistUrl As String, startingIndex As Integer, requestedCount As Integer, ByRef total As Integer) As List(Of String())
+        ' Playlist equivalent - URL list cached per playlist, slice-fetched for tags. A Mixer
+        ' draws new tracks each time a client reads it from the first item; its list is kept
+        ' per client, so that client's following pages belong to the same draw.
+        Private Function GetLazyTracksSliceForPlaylist(playlistUrl As String, clientAddress As String, startingIndex As Integer, requestedCount As Integer, ByRef total As Integer) As List(Of String())
             Dim slice As New List(Of String())
             total = 0
             Try
-                Dim cacheKey As String = "playlist:" & playlistUrl
+                Dim mixer As Boolean = IsMixer(playlistUrl)
+                Dim cacheKey As String = "playlist:" & playlistUrl & If(mixer, "|" & clientAddress, "")
                 Dim urls() As String = Nothing
-                If Not lazyResourceUrls.TryGetValue(cacheKey, urls) OrElse urls Is Nothing Then
-                    mbApiInterface.Playlist_QueryFilesEx(playlistUrl, urls)
+                If (mixer AndAlso startingIndex = 0) OrElse Not lazyResourceUrls.TryGetValue(cacheKey, urls) OrElse urls Is Nothing Then
+                    urls = PlaylistFileUrls(playlistUrl)
                     If urls Is Nothing Then urls = New String() {}
                     lazyResourceUrls(cacheKey) = urls
                 End If
@@ -4345,7 +4381,7 @@ Partial Public Class Plugin
             Return list
         End Function
 
-        Public Sub Browse(headers As Dictionary(Of String, String), objectId As String, browseType As BrowseFlag, filter As String, startingIndex As Integer, requestedCount As Integer, sortCriteria As String, ByRef result As String, ByRef numberReturned As String, ByRef totalMatches As String)
+        Public Sub Browse(headers As Dictionary(Of String, String), clientAddress As String, objectId As String, browseType As BrowseFlag, filter As String, startingIndex As Integer, requestedCount As Integer, sortCriteria As String, ByRef result As String, ByRef numberReturned As String, ByRef totalMatches As String)
             'Debug.WriteLine(objectId & "," & browseType.ToString & "," & startingIndex & "," & requestedCount & "," & sortCriteria & "," & filter)
             If Settings.LogDebugInfo Then
                 LogInformation("Browse", objectId & "," & browseType.ToString() & "," & startingIndex & "," & requestedCount & ",sort=" & sortCriteria)
@@ -4364,7 +4400,7 @@ Partial Public Class Plugin
             ' code on the path. Once endpoints start emitting L: IDs in their child lists,
             ' this routes them here without triggering the full library load.
             If objectId IsNot Nothing AndAlso objectId.StartsWith("L:", StringComparison.Ordinal) Then
-                LazyBrowse(hostUrl, filterSet, objectId, startingIndex, requestedCount, result, numberReturned, totalMatches)
+                LazyBrowse(hostUrl, clientAddress, filterSet, objectId, startingIndex, requestedCount, result, numberReturned, totalMatches)
                 Return
             End If
             ' --- Lazy-search album result routing ---
@@ -4582,7 +4618,7 @@ Partial Public Class Plugin
                                 If folder.Path = "NowPlaying" Then
                                     mbApiInterface.NowPlayingList_QueryFilesEx(Nothing, filenames)
                                 Else
-                                    mbApiInterface.Playlist_QueryFilesEx(playlistUrl, filenames)
+                                    filenames = PlaylistFileUrls(playlistUrl)
                                 End If
                                 If filenames IsNot Nothing Then
                                     For filenameIndex As Integer = 0 To filenames.Count - 1

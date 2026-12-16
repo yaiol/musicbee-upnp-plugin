@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.2 — 2026-12-16
+
+- List MusicBee's Mixer playlists with the other playlists, over UPnP and on the View tab
+- Draw a new selection of tracks each time a player opens a Mixer, and keep that selection while the player loads the rest of the list
+
 ## 2.2.1 — 2026-12-14
 
 - Restart nothing when Windows reports a network change that leaves this PC's addresses as they were, such as a VPN reconnecting

@@ -139,7 +139,7 @@ Partial Public Class Plugin
             ClientHistory.Record(request)
             Dim directory As ItemManager = ItemManager.GetItemManager(request.Headers)
             Try
-                directory.Browse(request.Headers, ObjectID, browseFlagValue, Filter, CInt(startIndexValue), If(requestCountValue > Integer.MaxValue, Integer.MaxValue, CInt(requestCountValue)), SortCriteria, result, numberReturned, totalMatches)
+                directory.Browse(request.Headers, request.RemoteAddress, ObjectID, browseFlagValue, Filter, CInt(startIndexValue), If(requestCountValue > Integer.MaxValue, Integer.MaxValue, CInt(requestCountValue)), SortCriteria, result, numberReturned, totalMatches)
             Catch ex As Exception
                 ' F50 - surface the actual cause + ALL the failing browse parameters in the log instead
                 ' of letting the outer SOAP-fault wrapper hide it as a generic "Action Failed". Includes:

@@ -1613,9 +1613,7 @@ Public Class Plugin
                 Do
                     Dim url As String = mbApiInterface.Playlist_QueryGetNextPlaylist()
                     If url Is Nothing Then Exit Do
-                    If mbApiInterface.Playlist_GetType(url) = PlaylistFormat.Radio Then
-                        Continue Do
-                    End If
+                    If ItemManager.IsHiddenPlaylist(url) Then Continue Do
                     Dim fullName As String = mbApiInterface.Playlist_GetName(url)
                     Dim parts() As String = fullName.Split("\"c)
                     Dim leafName As String = parts(parts.Length - 1)
